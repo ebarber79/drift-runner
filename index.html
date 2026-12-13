@@ -26,13 +26,14 @@
   .btn:active { transform:scale(.96); }
   .btn.pink { border-color:var(--pink); box-shadow:0 0 12px rgba(255,43,214,.6), inset 0 0 10px rgba(255,43,214,.25); text-shadow:0 0 8px var(--pink); }
   #pauseBtn { position:absolute; top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right)); z-index:3; padding:10px 14px; min-width:44px; min-height:44px; }
-  #driftBtn { position:absolute; left:50%; transform:translateX(-50%); bottom:max(14px, env(safe-area-inset-bottom)); z-index:3;
-    width:96px; height:96px; border-radius:50%; padding:0; display:none; font-size:15px; }
+  #driftBtn { position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 80px); z-index:3;
+    width:68px; height:68px; border-radius:50%; padding:0; display:none; font-size:12px; letter-spacing:.08em; }
   #driftBtn.on { background:rgba(255,43,214,.35); }
   #fireBtn { position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:3;
-    width:92px; height:92px; border-radius:50%; padding:0; display:none; font-size:15px; border-color:#ffe14a; box-shadow:0 0 12px rgba(255,225,74,.6), inset 0 0 10px rgba(255,225,74,.25); text-shadow:0 0 8px #ffe14a; }
+    width:68px; height:68px; border-radius:50%; padding:0; display:none; font-size:12px; letter-spacing:.08em; border-color:#ffe14a; box-shadow:0 0 12px rgba(255,225,74,.6), inset 0 0 10px rgba(255,225,74,.25); text-shadow:0 0 8px #ffe14a; }
   #fireBtn.on { background:rgba(255,225,74,.35); }
   @media (hover:none) and (pointer:coarse) { #driftBtn, #fireBtn { display:block; } }
+  @media (max-width:380px), (max-height:680px) { #driftBtn, #fireBtn { width:60px; height:60px; font-size:11px; } #driftBtn { bottom:calc(max(14px, env(safe-area-inset-bottom)) + 72px); } }
   #soundBtn { position:absolute; top:max(10px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 122px); z-index:6; padding:10px 12px; min-width:44px; min-height:44px; font-size:18px; }
   #overlay { z-index:5 !important; }
   #overlay { position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; text-align:center;
@@ -955,7 +956,7 @@
     ctx.save(); var g = ctx.createRadialGradient(x, H, 2, x, H, 70 + f * 90); g.addColorStop(0, ph ? "rgba(255,34,68," + (0.4 + f * 0.5) + ")" : "rgba(42,107,255," + (0.4 + f * 0.5) + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g; ctx.fillRect(x - 200, H - 200, 400, 200);
     ctx.fillStyle = "#fff"; ctx.shadowColor = ph ? "#ff2244" : "#2a6bff"; ctx.shadowBlur = 12; ctx.textAlign = "center"; ctx.font = "800 13px system-ui, sans-serif";
-    ctx.fillText("▲ POLICE BEHIND", Math.max(70, Math.min(W - 70, x)), fireBtn.offsetParent ? H - 208 : H - 54);
+    ctx.fillText("▲ POLICE BEHIND", Math.max(70, Math.min(W - 70, x)), fireBtn.offsetParent ? H - 104 : H - 54);
     ctx.restore();
   }
   function drawRearView() {
@@ -1624,7 +1625,7 @@
     ctx.fillText(nxt ? "NEXT CAR AT " + nxt.at.toLocaleString("en-US") : "MAX TIER", pad, by + 8);
     ctx.font = "700 " + (fs * 0.72) + "px 'Trebuchet MS', system-ui, sans-serif";
     // drift meter: 3 charge levels (blue / orange / purple), multiplier, perfect-release cue
-    var mw = Math.min(260, W * 0.5), mh = 8, mx = W / 2 - mw / 2, my = driftBtn.offsetParent ? H - 150 : H - 22;
+    var mw = Math.min(260, W * 0.5), mh = 8, mx = W / 2 - mw / 2, my = H - 22;
     ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(mx, my, mw, mh);
     var boosting = G.boost > 0, frac = boosting ? G.boost / G.boostMax : Math.min(1, G.charge);
     var mcol = boosting ? (LVL_COL[G.boostLvl] || "#ffe14a") : (G.charge > 0.02 ? LVL_COL[Math.max(1, G.dlevel)] : cssRGB(PC.hud));
@@ -1636,19 +1637,19 @@
     if (G.drift && G.driftPts > 5) { ctx.font = "800 " + Math.round(fs * 0.85) + "px 'Trebuchet MS', system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.shadowColor = mcol; ctx.shadowBlur = 10; ctx.fillText("+" + Math.floor(G.driftPts), W / 2, my - 38); ctx.shadowBlur = 0; }
     if (G.drift && G.time <= G.perfectUntil) { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(G.time * 40); ctx.font = "900 " + Math.round(fs * 1.0) + "px 'Trebuchet MS', system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.shadowColor = mcol; ctx.shadowBlur = 16; ctx.fillText("RELEASE!", W / 2, my - 66); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
     // energy / ammo bar
-    var ew = Math.min(160, W * 0.34), eh = 7, ex = W - ew - 14, ey = fireBtn.offsetParent ? H - 176 : H - 24;
+    var tch = !!fireBtn.offsetParent, ew = Math.min(160, W * 0.34), eh = 7, ex = tch ? 14 : W - ew - 14, ey = H - 24;
     ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(ex, ey, ew, eh);
     var wp = TI().w; ctx.fillStyle = G.energy < wp.cost ? "#ff3b3b" : wp.col; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.fillRect(ex, ey, ew * (G.energy / ENERGY_MAX), eh);
-    ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.textAlign = "right"; ctx.font = "600 11px system-ui, sans-serif"; ctx.fillText(TI().weapon, ex + ew, ey - 6);
+    ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.textAlign = tch ? "left" : "right"; ctx.font = "600 11px system-ui, sans-serif"; ctx.fillText(TI().weapon, tch ? ex : ex + ew, ey - 6);
     var rp = rampOf(), pct = Math.round((1 / (1 - 0.4 * rp) - 1) * 100);
     G.ramp = rp; G.fireRatePct = pct;
     ctx.fillStyle = rp > 0.66 ? "#ffe14a" : "#b9c0ff"; ctx.font = "700 10px system-ui, sans-serif";
-    var fy = fireBtn.offsetParent ? ey + eh + 12 : ey - 31;
+    var fy = ey - 31;
     ctx.font = "700 11px system-ui, sans-serif";
-    ctx.fillText("FIRE RATE +" + pct + "%", ex + ew, fy);
-    if (fireBtn.offsetParent) for (var pi = 0; pi < 5; pi++) { var on = rp >= (pi + 1) / 5 - 0.001; ctx.fillStyle = on ? TI().col : "rgba(255,255,255,.18)"; ctx.fillRect(ex + ew - 5 * 9 + pi * 9, fy + 13, 6, 4); }
-    else { var lab = ctx.measureText("FIRE RATE +" + pct + "%").width; for (var pj = 0; pj < 5; pj++) { var on2 = rp >= (pj + 1) / 5 - 0.001; ctx.fillStyle = on2 ? TI().col : "rgba(255,255,255,.18)"; ctx.fillRect(ex + ew - lab - 10 - (5 - pj) * 8, fy + 3, 6, 5); } }
+    ctx.textAlign = tch ? "left" : "right"; ctx.fillText("FIRE RATE +" + pct + "%", tch ? ex : ex + ew, fy);
+    if (tch) for (var pi = 0; pi < 5; pi++) { var on = rp >= (pi + 1) / 5 - 0.001; ctx.fillStyle = on ? TI().col : "rgba(255,255,255,.18)"; ctx.fillRect(ex + pi * 9, fy + 13, 6, 4); }
+    if (!tch) { var lab = ctx.measureText("FIRE RATE +" + pct + "%").width; for (var pj = 0; pj < 5; pj++) { var on2 = rp >= (pj + 1) / 5 - 0.001; ctx.fillStyle = on2 ? TI().col : "rgba(255,255,255,.18)"; ctx.fillRect(ex + ew - lab - 10 - (5 - pj) * 8, fy + 3, 6, 5); } }
     // popups
     ctx.textAlign = "center"; ctx.font = "800 " + (fs * 1.1) + "px 'Trebuchet MS', system-ui, sans-serif";
     for (var i = 0; i < G.popups.length; i++) { var p = G.popups[i]; ctx.globalAlpha = Math.max(0, 1 - p.t / 1.0); ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 12; ctx.fillText(p.text, W / 2, HY + 20 - p.t * 30 + i * 26); }
