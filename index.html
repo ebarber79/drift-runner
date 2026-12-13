@@ -29,7 +29,12 @@
   #driftBtn { position:absolute; left:50%; transform:translateX(-50%); bottom:max(14px, env(safe-area-inset-bottom)); z-index:3;
     width:96px; height:96px; border-radius:50%; padding:0; display:none; font-size:15px; }
   #driftBtn.on { background:rgba(255,43,214,.35); }
-  @media (hover:none) and (pointer:coarse) { #driftBtn { display:block; } }
+  #fireBtn { position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:3;
+    width:92px; height:92px; border-radius:50%; padding:0; display:none; font-size:15px; border-color:#ffe14a; box-shadow:0 0 12px rgba(255,225,74,.6), inset 0 0 10px rgba(255,225,74,.25); text-shadow:0 0 8px #ffe14a; }
+  #fireBtn.on { background:rgba(255,225,74,.35); }
+  @media (hover:none) and (pointer:coarse) { #driftBtn, #fireBtn { display:block; } }
+  #soundBtn { position:absolute; top:max(10px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 122px); z-index:6; padding:10px 12px; min-width:44px; min-height:44px; font-size:18px; }
+  #overlay { z-index:5 !important; }
   #overlay { position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; text-align:center;
     background:radial-gradient(ellipse at center, rgba(7,8,18,.55), rgba(7,8,18,.88)); padding:16px; }
   #overlay.hidden { display:none; }
@@ -41,6 +46,8 @@
   .stats { margin:12px 0 18px; font-size:clamp(16px, 4vw, 22px); text-shadow:0 0 10px var(--yellow); color:var(--yellow); }
   .help { margin:16px auto 0; font-size:clamp(12px, 3vw, 14px); line-height:1.7; color:#b9c0ff; }
   .help b { color:#fff; }
+  .help { overflow-wrap:anywhere; }
+  @media (max-width:520px) { #overlay { padding:12px; } .help { font-size:12px; } }
   .row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
 </style>
 </head>
@@ -49,6 +56,8 @@
   <canvas id="c" aria-label="Drift Runner game"></canvas>
   <button id="pauseBtn" class="btn" aria-label="Pause">❚❚ Pause</button>
   <button id="driftBtn" class="btn pink" aria-label="Drift">Drift</button>
+  <button id="fireBtn" class="btn" aria-label="Fire">Fire</button>
+  <button id="soundBtn" class="btn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
   <div id="overlay">
     <div class="panel">
       <h1 id="ovTitle">Drift <span>Runner</span></h1>
@@ -59,9 +68,9 @@
         <button id="ovBtn2" class="btn pink" style="display:none">Restart</button>
       </div>
       <p class="help" id="ovHelp">
-        <b>← → / A D</b> steer &nbsp;·&nbsp; <b>Space / Shift / ↓</b> drift &nbsp;·&nbsp; <b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart<br>
-        <b>Touch:</b> hold left / right half (or swipe) to steer, hold the <b>DRIFT</b> button to drift.<br>
-        Drift while steering to charge the boost, release for a speed burst and 2× score. Dodge everything.
+        <b>Arrow keys / A D</b> steer &nbsp;·&nbsp; <b>Space / Shift / Down</b> drift &nbsp;·&nbsp; <b>F / X / J</b> shoot (hold for auto-fire) &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart<br>
+        <b>Touch:</b> hold left / right half (or swipe) to steer, hold the <b>DRIFT</b> button to drift, hold <b>FIRE</b> to shoot. The 🔊 button mutes music and sounds.<br>
+        Drift while steering to charge the boost, release for a speed burst and 2× score. Shoot rivals, barriers, pylons and walls for points, or dodge them.
       </p>
     </div>
   </div>
@@ -104,20 +113,196 @@
     curve: 0, curveTarget: 0, curveTimer: 3, curveAcc: 0,
     score: 0, best: loadBest(), time: 0,
     drift: false, charge: 0, boost: 0, boostMax: 1,
-    obs: [], nextSpawn: 40, particles: [], popups: [], shake: 0, crashT: 0, nearMiss: 0
+    obs: [], nextSpawn: 40, particles: [], popups: [], shake: 0, crashT: 0, nearMiss: 0,
+    shots: [], energy: 100, fireCd: 0, kills: 0, lastEmpty: -1, fireHeld: false
   };
   window.__drift = G; // exposed for debugging / tests
 
-  var keys = { left: false, right: false, drift: false };
-  var touch = { dir: 0, drift: false, id: null, startX: 0 };
+  var keys = { left: false, right: false, drift: false, fire: false };
+  var touch = { dir: 0, drift: false, id: null, startX: 0, fire: false };
 
   function resetGame() {
     G.pos = 0; G.speed = SPEED0; G.x = 0; G.vx = 0; G.tilt = 0;
     G.curve = 0; G.curveTarget = 0; G.curveTimer = 3; G.curveAcc = 0;
     G.score = 0; G.time = 0; G.drift = false; G.charge = 0; G.boost = 0;
     G.obs.length = 0; G.nextSpawn = 40; G.particles.length = 0; G.popups.length = 0; G.shake = 0; G.crashT = 0; G.nearMiss = 0;
+    G.shots.length = 0; G.energy = ENERGY_MAX; G.fireCd = 0; G.kills = 0;
   }
   function rand(a, b) { return a + Math.random() * (b - a); }
+
+
+  // ================= AUDIO (Web Audio, synthesized) =================
+  var MUTE_KEY = "driftRunner.muted";
+  var soundBtn = document.getElementById("soundBtn");
+  var Audio = {
+    ctx: null, master: null, musicGain: null, sfxGain: null, noise: null,
+    muted: (function(){ try { return localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; } })(),
+    timer: null, nextTime: 0, step: 0
+  };
+  window.__driftAudio = Audio;
+  function audioReady() { return Audio.ctx && !Audio.muted; }
+  function unlockAudio() {
+    try {
+      if (!Audio.ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        Audio.ctx = new AC();
+        var comp = Audio.ctx.createDynamicsCompressor(); comp.connect(Audio.ctx.destination);
+        Audio.master = Audio.ctx.createGain(); Audio.master.gain.value = Audio.muted ? 0 : 0.8; Audio.master.connect(comp);
+        Audio.musicGain = Audio.ctx.createGain(); Audio.musicGain.gain.value = 0.55; Audio.musicGain.connect(Audio.master);
+        Audio.sfxGain = Audio.ctx.createGain(); Audio.sfxGain.gain.value = 0.9; Audio.sfxGain.connect(Audio.master);
+        var len = Audio.ctx.sampleRate * 1.5, buf = Audio.ctx.createBuffer(1, len, Audio.ctx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; Audio.noise = buf;
+        Audio.nextTime = Audio.ctx.currentTime + 0.08; Audio.step = 0;
+        Audio.timer = setInterval(scheduleMusic, 25);
+      }
+      if (Audio.ctx.state === "suspended") Audio.ctx.resume();
+    } catch (e) { /* audio unavailable */ }
+  }
+  function updateSoundBtn() { soundBtn.textContent = Audio.muted ? "🔇" : "🔊"; soundBtn.setAttribute("aria-pressed", Audio.muted ? "true" : "false"); }
+  function toggleMute() {
+    Audio.muted = !Audio.muted;
+    try { localStorage.setItem(MUTE_KEY, Audio.muted ? "1" : "0"); } catch (e) {}
+    if (Audio.master) { Audio.master.gain.setTargetAtTime(Audio.muted ? 0 : 0.8, Audio.ctx.currentTime, 0.02); }
+    updateSoundBtn();
+  }
+  updateSoundBtn();
+  soundBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); unlockAudio(); });
+  soundBtn.addEventListener("click", function (e) { e.stopPropagation(); unlockAudio(); toggleMute(); });
+  window.addEventListener("pointerdown", unlockAudio, true);
+  window.addEventListener("keydown", unlockAudio, true);
+
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  // 8 bars of 16 sixteenths: chords A minor, F, C, G  (root midi)
+  var CHORDS = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+  var BASS_ROOT = [33, 29, 36, 31];
+  function note(freq, t, dur, type, vol, dest, cutoff, attack) {
+    var o = Audio.ctx.createOscillator(), g = Audio.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    var a = attack || 0.005;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (cutoff) { var f = Audio.ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; o.connect(f); f.connect(g); }
+    else o.connect(g);
+    g.connect(dest || Audio.musicGain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function drum(kind, t) {
+    var c = Audio.ctx;
+    if (kind === "kick") {
+      var o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+      g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g); g.connect(Audio.musicGain); o.start(t); o.stop(t + 0.3);
+    } else {
+      var n = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain(); n.buffer = Audio.noise;
+      var snare = kind === "snare";
+      f.type = snare ? "bandpass" : "highpass"; f.frequency.value = snare ? 1800 : 7500;
+      var dur = snare ? 0.18 : 0.05;
+      g2.gain.setValueAtTime(snare ? 0.45 : 0.16, t); g2.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      n.connect(f); f.connect(g2); g2.connect(Audio.musicGain); n.start(t); n.stop(t + dur + 0.02);
+    }
+  }
+  function scheduleMusic() {
+    var c = Audio.ctx; if (!c) return;
+    var intensity = G.mode === "play" ? Math.max(0, Math.min(1, (G.speed - SPEED0) / (SPEED_MAX - SPEED0))) : 0;
+    var bpm = 112 + intensity * 28;
+    var stepDur = 60 / bpm / 4;
+    if (Audio.nextTime < c.currentTime - 0.5) Audio.nextTime = c.currentTime + 0.05;
+    while (Audio.nextTime < c.currentTime + 0.15) {
+      var t = Audio.nextTime, st = Audio.step, bar = Math.floor(st / 16) % 8, i16 = st % 16, ch = CHORDS[bar % 4];
+      var quiet = G.mode === "pause" || G.mode === "over" || G.mode === "crash";
+      Audio.musicGain.gain.setTargetAtTime(quiet ? 0.18 : 0.55, c.currentTime, 0.1);
+      if (i16 % 4 === 0) drum("kick", t);
+      if (i16 === 4 || i16 === 12) drum("snare", t);
+      drum("hat", t);
+      // bass: pulsing 8th notes
+      if (i16 % 2 === 0) note(mtof(BASS_ROOT[bar % 4] + (i16 % 8 === 6 ? 12 : 0)), t, stepDur * 1.7, "sawtooth", 0.32, null, 500 + intensity * 900);
+      // pad on bar start
+      if (i16 === 0) for (var k = 0; k < 3; k++) note(mtof(ch[k]), t, stepDur * 15, "sawtooth", 0.07, null, 900, 0.4);
+      // arpeggio
+      var arp = [0, 1, 2, 1, 2, 0, 2, 1];
+      if (i16 % (intensity > 0.5 ? 1 : 2) === 0) { var idx = (i16 + (bar % 2) * 3) % 8; note(mtof(ch[arp[idx] % 3] + 12 + (arp[idx] === 2 && i16 % 4 === 3 ? 12 : 0)), t, stepDur * 1.4, "square", 0.055, null, 2200); }
+      Audio.step = (st + 1) % 128;
+      Audio.nextTime += stepDur;
+    }
+  }
+  // ---- SFX
+  function sfxShoot() {
+    if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime;
+    for (var i = 0; i < 2; i++) { var o = c.createOscillator(), g = c.createGain(); o.type = i ? "square" : "sawtooth"; var off = i ? 7 : 0;
+      o.frequency.setValueAtTime(1500 + off, t); o.frequency.exponentialRampToValueAtTime(320, t + 0.13);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.16); }
+  }
+  function sfxBoom(big) {
+    if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime, dur = big ? 0.9 : 0.45;
+    var n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = Audio.noise;
+    f.type = "lowpass"; f.frequency.setValueAtTime(big ? 2400 : 3200, t); f.frequency.exponentialRampToValueAtTime(120, t + dur);
+    g.gain.setValueAtTime(big ? 0.9 : 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    n.connect(f); f.connect(g); g.connect(Audio.sfxGain); n.start(t); n.stop(t + dur + 0.05);
+    var o = c.createOscillator(), g2 = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(big ? 160 : 220, t); o.frequency.exponentialRampToValueAtTime(30, t + dur);
+    g2.gain.setValueAtTime(big ? 0.7 : 0.45, t); g2.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g2); g2.connect(Audio.sfxGain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function sfxBoost() {
+    if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime;
+    var o = c.createOscillator(), g = c.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(1100, t + 0.45);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.6);
+  }
+  function sfxEmpty() {
+    if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime;
+    var o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.setValueAtTime(220, t);
+    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.08);
+  }
+
+  // ================= SHOOTING =================
+  var ENERGY_MAX = 100, SHOT_COST = 20, SHOT_CD = 0.16, ENERGY_REGEN = 22, SHOT_SPEED = 70;
+  var POINTS = { rival: 150, barrier: 100, pylon: 80, wall: 200 };
+
+  var fireBtn = document.getElementById("fireBtn");
+  function tryFire() {
+    if (G.mode !== "play" || G.fireCd > 0) return;
+    if (G.energy < SHOT_COST) { if (G.time - G.lastEmpty > 0.3) { sfxEmpty(); G.lastEmpty = G.time; } return; }
+    G.energy -= SHOT_COST; G.fireCd = SHOT_CD;
+    for (var s = -1; s <= 1; s += 2) G.shots.push({ z: G.pos + D_PLAYER + 0.35, x: G.x + s * 0.065, prevZ: G.pos + D_PLAYER });
+    sfxShoot();
+  }
+  function objScreen(z, x, h) {
+    var d = z - G.pos, rh = roadHalf(d);
+    return { cx: W / 2 + curveOff(d) + x * rh, y: groundY(d) - (h || 0) * rh, rh: rh };
+  }
+  function updateShots(dt) {
+    G.fireCd = Math.max(0, G.fireCd - dt);
+    G.energy = Math.min(ENERGY_MAX, G.energy + ENERGY_REGEN * dt);
+    if (keys.fire || touch.fire) tryFire();
+    for (var i = G.shots.length - 1; i >= 0; i--) {
+      var sh = G.shots[i], z0 = sh.z, z1 = z0 + SHOT_SPEED * dt;
+      sh.prevZ = z0; sh.z = z1;
+      var hit = null, hitZ = 1e9;
+      for (var j = 0; j < G.obs.length; j++) {
+        var o = G.obs[j];
+        if (o.z + 0.4 >= z0 && o.z - 0.4 <= z1 + 0.4 && Math.abs(o.x - sh.x) < o.w / 2 + 0.035 && o.z < hitZ) { hit = o; hitZ = o.z; }
+      }
+      if (hit) {
+        G.obs.splice(G.obs.indexOf(hit), 1); G.shots.splice(i, 1);
+        var pts = Math.round((POINTS[hit.name] || 100) * (G.boost > 0 ? 2 : 1));
+        G.score += pts; G.kills++;
+        var p = objScreen(hit.z, hit.x, hit.h * 0.5);
+        burst(p.cx, p.y, 26, hit.c, 260); burst(p.cx, p.y, 18, "#ffe14a", 220); burst(p.cx, p.y, 12, "#ffffff", 180);
+        popup("+" + pts, hit.c); sfxBoom(false); G.shake = Math.max(G.shake, 0.25);
+        continue;
+      }
+      if (sh.z - G.pos > VIEW * 0.95) G.shots.splice(i, 1);
+    }
+  }
+  function drawShots() {
+    ctx.save();
+    for (var i = 0; i < G.shots.length; i++) {
+      var sh = G.shots[i], d = sh.z - G.pos; if (d < 0.5 || d > VIEW) continue;
+      var rh = roadHalf(d), cx = W / 2 + curveOff(d) + sh.x * rh, y = groundY(d) - 0.09 * rh;
+      var len = Math.max(6, 0.9 * rh), w = Math.max(2, 0.035 * rh);
+      ctx.shadowColor = "#ffe14a"; ctx.shadowBlur = 14;
+      ctx.fillStyle = "#ff5ad0"; ctx.globalAlpha = 0.7; ctx.fillRect(cx - w * 0.9, y, w * 1.8, len * 1.1);
+      ctx.fillStyle = "#fffbe0"; ctx.globalAlpha = 1; ctx.fillRect(cx - w * 0.35, y, w * 0.7, len * 0.9);
+    }
+    ctx.restore();
+  }
 
   // ---------- obstacles ----------
   var TYPES = [
@@ -134,7 +319,7 @@
       for (var tries = 0; tries < 8; tries++) {
         var x = rand(-0.82, 0.82), ok = true;
         for (var j = 0; j < used.length; j++) if (Math.abs(used[j].x - x) < (used[j].w + t.w) / 2 + 0.34) ok = false;
-        if (ok) { used.push({ x: x, w: t.w }); G.obs.push({ z: z + i * 1.5, x: x, w: t.w, h: t.h, c: t.c, name: t.name, passed: false }); break; }
+        if (ok) { used.push({ x: x, w: t.w }); G.obs.push({ z: z + i * 1.5, x: x, w: t.w, h: t.h, c: t.c, name: t.name, passed: false, flash: 0 }); break; }
       }
     }
   }
@@ -303,13 +488,18 @@
     ctx.fillStyle = "#ff2bd6"; ctx.shadowColor = "#ff2bd6";
     ctx.fillText(Math.round(G.speed * 5) + " KM/H" + (G.boost > 0 ? "  BOOST ×2" : ""), pad, pad + fs * 2.2);
     // drift meter
-    var mw = Math.min(260, W * 0.5), mh = 8, mx = W / 2 - mw / 2, my = H - Math.max(14, 14) - (driftBtn.offsetParent ? 108 : 0) - mh;
-    if (!driftBtn.offsetParent) my = H - 22;
+    var mw = Math.min(260, W * 0.5), mh = 8, mx = W / 2 - mw / 2, my = driftBtn.offsetParent ? H - 150 : H - 22;
     ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(mx, my, mw, mh);
     var frac = G.boost > 0 ? G.boost / G.boostMax : Math.min(1, G.charge);
     ctx.fillStyle = G.boost > 0 ? "#ffe14a" : (G.charge >= 0.3 ? "#ff2bd6" : "#00f0ff"); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.fillRect(mx, my, mw * frac, mh);
     ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.textAlign = "center"; ctx.font = "600 11px system-ui, sans-serif"; ctx.fillText(G.boost > 0 ? "BOOST" : "DRIFT", W / 2, my - 15);
+    // energy / ammo bar
+    var ew = Math.min(160, W * 0.34), eh = 7, ex = W - ew - 14, ey = fireBtn.offsetParent ? H - 150 : H - 24;
+    ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(ex, ey, ew, eh);
+    ctx.fillStyle = G.energy < SHOT_COST ? "#ff3b3b" : "#ffe14a"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+    ctx.fillRect(ex, ey, ew * (G.energy / ENERGY_MAX), eh);
+    ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.textAlign = "right"; ctx.font = "600 11px system-ui, sans-serif"; ctx.fillText("LASER" + (G.kills ? "  ·  KILLS " + G.kills : ""), ex + ew, ey - 6);
     // popups
     ctx.textAlign = "center"; ctx.font = "800 " + (fs * 1.1) + "px 'Trebuchet MS', system-ui, sans-serif";
     for (var i = 0; i < G.popups.length; i++) { var p = G.popups[i]; ctx.globalAlpha = Math.max(0, 1 - p.t / 1.0); ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 12; ctx.fillText(p.text, W / 2, HY + 20 - p.t * 40 + i * 4); }
@@ -361,7 +551,7 @@
     // drift charge
     if (G.drift && Math.abs(steer) > 0) { G.charge = Math.min(1, G.charge + dt * 0.55); if (Math.random() < 0.6) burst(playerScreenX() - steer * 12, groundY(D_PLAYER), 1, "#ff2bd6", 160); }
     else if (!G.drift) {
-      if (G.charge >= 0.3) { G.boostMax = 0.8 + G.charge * 1.7; G.boost = G.boostMax; popup("DRIFT BOOST!", "#ffe14a"); G.shake = 0.35; }
+      if (G.charge >= 0.3) { G.boostMax = 0.8 + G.charge * 1.7; G.boost = G.boostMax; popup("DRIFT BOOST!", "#ffe14a"); G.shake = 0.35; sfxBoost(); }
       G.charge = 0;
     }
 
@@ -372,6 +562,8 @@
 
     // spawn
     while (G.nextSpawn < G.pos + VIEW) { spawnRow(G.nextSpawn); G.nextSpawn += Math.max(12, G.speed * 0.62) * rand(0.8, 1.45); }
+
+    updateShots(dt);
 
     // collisions + near-miss
     var half = (CAR_W * 1.0) / 2;
@@ -395,6 +587,7 @@
   function crash(o) {
     G.mode = "crash"; G.crashT = 0; G.shake = 0.8; G.boost = 0; G.drift = false;
     burst(playerScreenX(), groundY(D_PLAYER) - 20, 60, "#ff2bd6", 420); burst(playerScreenX(), groundY(D_PLAYER) - 20, 40, "#00f0ff", 360); burst(playerScreenX(), groundY(D_PLAYER) - 20, 30, "#ffe14a", 300);
+    sfxBoom(true);
   }
   function endRun() {
     G.mode = "over";
@@ -413,12 +606,12 @@
       ovTitle.innerHTML = "Paused"; ovSub.textContent = "Take a breath"; ovStats.textContent = "SCORE " + Math.floor(G.score) + "  ·  BEST " + Math.max(G.best, Math.floor(G.score)); ovBtn.textContent = "Resume"; ovBtn2.style.display = ""; ovHelp.style.display = "none";
     } else {
       ovTitle.innerHTML = "Crashed"; ovSub.textContent = newBest ? "★ New best score ★" : "Wrecked on the neon";
-      ovStats.textContent = "SCORE " + Math.floor(G.score) + "  ·  BEST " + G.best + "  ·  NEAR MISSES " + G.nearMiss; ovBtn.textContent = "Race again"; ovHelp.style.display = "none";
+      ovStats.textContent = "SCORE " + Math.floor(G.score) + "  ·  BEST " + G.best + "  ·  NEAR MISSES " + G.nearMiss + "  ·  KILLS " + G.kills; ovBtn.textContent = "Race again"; ovHelp.style.display = "none";
     }
   }
   function hideOverlay() { overlay.classList.add("hidden"); }
   function startGame() { resetGame(); G.mode = "play"; hideOverlay(); }
-  function pauseGame() { if (G.mode === "play") { G.mode = "pause"; keys.left = keys.right = keys.drift = false; touch.dir = 0; touch.drift = false; driftBtn.classList.remove("on"); showOverlay("pause"); } }
+  function pauseGame() { if (G.mode === "play") { G.mode = "pause"; keys.left = keys.right = keys.drift = keys.fire = false; touch.dir = 0; touch.drift = false; touch.fire = false; driftBtn.classList.remove("on"); fireBtn.classList.remove("on"); showOverlay("pause"); } }
   function resumeGame() { if (G.mode === "pause") { G.mode = "play"; hideOverlay(); } }
   function primary() {
     if (G.mode === "menu" || G.mode === "over") startGame(); else if (G.mode === "pause") resumeGame();
@@ -435,6 +628,7 @@
     switch (e.code) {
       case "ArrowLeft": case "KeyA": return "left";
       case "ArrowRight": case "KeyD": return "right";
+      case "KeyF": case "KeyX": case "KeyJ": return "fire";
       case "Space": case "ShiftLeft": case "ShiftRight": case "ArrowDown": case "KeyS": return "drift";
     }
     return null;
@@ -442,6 +636,7 @@
   window.addEventListener("keydown", function (e) {
     var k = keyMap(e);
     if (e.code === "KeyP" || e.code === "Escape") { e.preventDefault(); if (G.mode === "play") pauseGame(); else if (G.mode === "pause") resumeGame(); return; }
+    if (e.code === "KeyM") { e.preventDefault(); if (!e.repeat) toggleMute(); return; }
     if (e.code === "KeyR") { e.preventDefault(); if (G.mode !== "menu") startGame(); return; }
     if (e.code === "Enter" || ((e.code === "Space") && (G.mode === "menu" || G.mode === "over" || G.mode === "pause"))) {
       e.preventDefault(); if (!e.repeat) primary(); return;
@@ -468,6 +663,10 @@
   function driftOff(e) { touch.drift = false; driftBtn.classList.remove("on"); }
   driftBtn.addEventListener("pointerdown", driftOn); driftBtn.addEventListener("pointerup", driftOff);
   driftBtn.addEventListener("pointercancel", driftOff); driftBtn.addEventListener("lostpointercapture", driftOff);
+  function fireOn(e) { e.preventDefault(); e.stopPropagation(); touch.fire = true; fireBtn.classList.add("on"); try { fireBtn.setPointerCapture(e.pointerId); } catch (_) {} }
+  function fireOff(e) { touch.fire = false; fireBtn.classList.remove("on"); }
+  fireBtn.addEventListener("pointerdown", fireOn); fireBtn.addEventListener("pointerup", fireOff);
+  fireBtn.addEventListener("pointercancel", fireOff); fireBtn.addEventListener("lostpointercapture", fireOff);
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
 
@@ -486,6 +685,7 @@
       drawObstacle(list[i]);
     }
     if (!drewPlayer && G.mode !== "menu") drawPlayer();
+    if (G.mode !== "menu") drawShots();
     if (G.mode === "play" || G.mode === "pause") drawSpeedLines();
     for (var p = 0; p < G.particles.length; p++) { var q = G.particles[p]; ctx.globalAlpha = Math.max(0, 1 - q.t / q.life); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
     ctx.globalAlpha = 1;
