@@ -95,6 +95,7 @@
           <p class="ctl"><b>Touch:</b> hold the left / right half to steer &middot; hold <b>DRIFT</b> to drift &middot; hold <b>FIRE</b> to shoot &middot; &#128266; mutes</p>
           <p><b>Drift boost:</b> hold drift while steering for a huge slide with smoke and glowing skid marks. The meter charges blue &rarr; orange &rarr; purple (<b>NICE / GREAT / INSANE</b>); edges and traffic raise your combo multiplier. Release on the <b>RELEASE!</b> flash for a perfect turbo and bonus points.</p>
           <p><b>Scenery:</b> pick your start city (<b>Miami, LA, ATL or DC</b>) &mdash; each has its own skyline, bridges and music (dembow, G-funk, trap, go-go). Tire road noise, squeals and rumble strips follow your driving, and speed streaks and light trails stretch as you go faster.</p>
+          <p><b>Rapid fire:</b> hold <b>FIRE</b> (or F / X / J) to keep shooting. Grab the glowing lightning pickups on the road for <b>RAPID FIRE</b>: about 8 s of much faster shots with almost no energy drain (grab another to extend it).</p>
           <p><b>Laser energy:</b> shooting drains the energy meter; it refills when you stop.</p>
           <p><b>Upgrades:</b> new cars at <b>6,000</b>, <b>18,000</b> and <b>36,000</b> points, each with a new weapon, sounds and music. Your gun gets faster and punchier the further you go within each car.</p>
           <p><b>Police:</b> from the 2nd car, police chase you from behind. Dodge them or shoot them down for big points.</p>
@@ -162,7 +163,7 @@
     G.curve = 0; G.curveTarget = 0; G.curveTimer = 3; G.curveAcc = 0;
     G.score = 0; G.time = 0; G.drift = false; G.charge = 0; G.boost = 0;
     G.obs.length = 0; G.nextSpawn = G.pos + 40; G.particles.length = 0; G.popups.length = 0; G.shake = 0; G.crashT = 0; G.nearMiss = 0;
-    G.shots.length = 0; G.energy = ENERGY_MAX; G.fireCd = 0; G.kills = 0;
+    G.shots.length = 0; G.energy = ENERGY_MAX; G.fireCd = 0; G.kills = 0; G.pickups.length = 0; G.rapidT = 0; G.pickupTimer = 16; G.muzzleT = 0;
     G.tier = 1; G.track = TIERS[0].music; G.invuln = 0; G.upg = null; G.fireSide = 1; G.copTimer = 9; G.copKills = 0; G.copSpawned = 0;
     lastBiomeIdx = -1; lastBridge = false; G.bridge = 0; G.water = 0; G.lastDriftSfx = -9; G.slide = 0; G.driftT = 0; G.dlevel = 0; G.dmult = 1; G.driftPts = 0; G.driftBonus = 0; G.perfectUntil = 0; G.boostLvl = 0; G.boostMul = 1; G.edgeGlow = 0; G.smoke.length = 0; G.skids.length = 0; G.smokeAcc = 0; G.lastRelease = null; G.bannerT = 0;
   }
@@ -722,7 +723,7 @@
 
   var fireBtn = document.getElementById("fireBtn");
   function pushShot(z, x, dx, kind, w, hw, extra) {
-    var sh = { z: z, x: x, dx: dx, kind: kind, sp: shotSpeedNow(), pierce: w.pierce || 1, hw: hw, col: w.col, core: w.core, tgt: null, age: 0 };
+    var sh = { z: z, x: x, dx: dx, kind: kind, sp: shotSpeedNow(), pierce: w.pierce || 1, hw: hw, col: w.col, core: w.core, tgt: null, age: 0, rapid: rapidOn() };
     G.shots.push(sh); return sh;
   }
   // ---- in-tier weapon ramp: 0 at the tier's threshold, 1 at the next threshold (tier 4: 36k -> 60k), capped
@@ -731,21 +732,22 @@
     var T = TIERS[G.tier - 1], end = G.tier < TIERS.length ? TIERS[G.tier].at : RAMP_END_T4;
     return Math.max(0, Math.min(1, (G.score - T.at) / (end - T.at)));
   }
-  function fireCdNow() { return TI().w.cd * (1 - 0.4 * rampOf()); }
-  function fireCostNow() { return TI().w.cost * (1 - 0.4 * rampOf()); } // cost falls with the cooldown, so energy drain per second stays flat
+  function fireCdNow() { return TI().w.cd * (1 - 0.4 * rampOf()) / (rapidOn() ? RAPID_MUL : 1); }
+  function fireCostNow() { return TI().w.cost * (1 - 0.4 * rampOf()) * (rapidOn() ? RAPID_COST : 1); } // cost falls with the cooldown, so energy drain per second stays flat
   function shotSpeedNow() { return TI().w.speed * (1 + 0.3 * rampOf()); }
   function tryFire() {
     if (G.mode !== "play" || G.fireCd > 0) return;
     var w = TI().w;
     var cost = fireCostNow();
     if (G.energy < cost) { if (G.time - G.lastEmpty > 0.3) { sfxEmpty(); G.lastEmpty = G.time; } return; }
-    G.energy -= cost; G.fireCd = fireCdNow();
+    G.energy -= cost; G.fireCd = fireCdNow(); G.volleys = (G.volleys || 0) + 1;
     var z0 = G.pos + D_PLAYER + 0.35, k;
     if (w.kind === "twin") { for (k = -1; k <= 1; k += 2) pushShot(z0, G.x + k * 0.065, 0, "twin", w, 0.035); }
     else if (w.kind === "spread") { for (k = -1; k <= 1; k++) pushShot(z0, G.x + k * 0.04, k * 0.95, "spread", w, 0.045); }
     else if (w.kind === "plasma") { G.fireSide = G.fireSide > 0 ? -1 : 1; pushShot(z0, G.x + G.fireSide * 0.07, 0, "plasma", w, 0.06); }
     else { for (k = -1; k <= 1; k += 2) pushShot(z0, G.x + k * 0.1, k * 0.4, "missile", w, 0.08); }
-    sfxShoot(w.kind, rampOf());
+    if (rapidOn()) { sfxRapidShot(w.kind); G.rapidShots++; } else sfxShoot(w.kind, rampOf());
+    G.muzzleT = rapidOn() ? 0.06 : 0.035;
   }
   function objScreen(z, x, h) {
     var d = z - G.pos, rh = roadHalf(d);
@@ -806,12 +808,17 @@
       if (sh.z - G.pos > VIEW * 0.95) G.shots.splice(i, 1);
     }
   }
+  function drawMuzzle() {
+    var u = roadHalf(D_PLAYER), px = playerScreenX(), py = groundY(D_PLAYER) - 0.12 * u, col = rapidOn() ? "#fff27a" : TI().w.col;
+    ctx.save(); glow(px, py - 0.1 * u, (rapidOn() ? 0.55 : 0.35) * u, col, 0.9); ctx.globalAlpha = 1; ctx.restore();
+  }
   function drawShots() {
     ctx.save();
     for (var i = 0; i < G.shots.length; i++) {
       var sh = G.shots[i], d = sh.z - G.pos; if (d < 0.5 || d > VIEW) continue;
       var rh = roadHalf(d), cx = W / 2 + curveOff(d) + sh.x * rh, y = groundY(d) - 0.09 * rh;
-      ctx.shadowColor = sh.col; ctx.shadowBlur = 14;
+      ctx.shadowColor = sh.col; ctx.shadowBlur = sh.rapid ? 0 : 14;
+      if (sh.rapid) { ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = Math.max(1.5, 0.02 * rh); ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx - sh.dx * 0.02 * rh, y + Math.max(10, 1.9 * rh)); ctx.stroke(); ctx.restore(); }
       if (sh.kind === "twin") {
         var len = Math.max(6, 0.9 * rh), w = Math.max(2, 0.035 * rh);
         ctx.fillStyle = "#ff5ad0"; ctx.globalAlpha = 0.7; ctx.fillRect(cx - w * 0.9, y, w * 1.8, len * 1.1);
@@ -846,7 +853,7 @@
   G.forceTier = function (n) { n = Math.max(1, Math.min(TIERS.length, n | 0)); G.score = Math.max(G.score, TIERS[n - 1].at); };
   G.step = function (dt) { update(dt); };
   G.forceBiome = function (i, frac) { var L = BIOME_LEN * NB; G.pos = Math.floor(G.pos / L) * L + i * BIOME_LEN + BIOME_LEN * (frac === undefined ? ((i === 0 || i === 3) ? 0.5 : 0.3) : frac); trackBiome(0); };
-  G.forceCity = G.forceBiome; G.palette = function () { return PC; }; G.palettes = PAL; G.snapPalette = function () { palSnap(bidx(G.pos + 6)); applyHudCss(); }; G.CITIES = ["miami", "la", "atl", "dc"];
+  G.forceCity = G.forceBiome; G.spawnPickup = function () { return spawnPickup(true); }; G.RAPID = { T: RAPID_T, MUL: RAPID_MUL, MAX: RAPID_MAX, COST: RAPID_COST }; G.palette = function () { return PC; }; G.palettes = PAL; G.snapPalette = function () { palSnap(bidx(G.pos + 6)); applyHudCss(); }; G.CITIES = ["miami", "la", "atl", "dc"];
   G.biomeAt = function (z) { return bidx(z); }; G.waterAt = function (z) { return waterAt(z); }; G.BIOME_LEN = BIOME_LEN; G.setDetail = setDetail; G.D = D; G.BIOMES = BIOMES;
   G.TIERS = TIERS;
 
@@ -1796,6 +1803,86 @@
     var col = G.boost > 0 ? (LVL_COL[G.boostLvl] || "#ffb040") : "#ff2a3a", zp = G.pos + D_PLAYER, a = 0.28 + 0.4 * Math.min(1, sf);
     ctx.save(); lightTrail(zp, G.x - 0.075 + G.slide * 0.05, 0.07, col, a, 0.035, 0.18 + 0.4 * sf); lightTrail(zp, G.x + 0.075 + G.slide * 0.05, 0.07, col, a, 0.035, 0.18 + 0.4 * sf); ctx.restore();
   }
+  // ---------- RAPID FIRE power-up: glowing pickups on the road give ~8 s of ~2.75x fire rate with almost no energy drain ----------
+  var RAPID_T = 8, RAPID_MAX = 24, RAPID_MUL = 2.75, RAPID_COST = 0.04;
+  G.pickups = []; G.rapidT = 0; G.rapidMax = RAPID_T; G.pickupTimer = 16; G.pickupsSpawned = 0; G.pickupsGot = 0; G.rapidShots = 0;
+  function rapidOn() { return G.rapidT > 0; }
+  function policeWave() { for (var i = 0; i < G.obs.length; i++) if (G.obs[i].cop) return true; return false; }
+  function nextPickupIn() { return policeWave() || G.tier >= 2 ? rand(20, 32) : rand(25, 40); }
+  function spawnPickup(force) {
+    var z = G.pos + VIEW - 1, lanes = [-0.62, 0, 0.62], best = null, bestScore = -1, i, j;
+    for (i = 0; i < lanes.length; i++) {
+      var clear = 99;
+      for (j = 0; j < G.obs.length; j++) { var o = G.obs[j]; if (Math.abs(o.z - z) < 9 && Math.abs(o.x - lanes[i]) < 0.42) clear = Math.min(clear, Math.abs(o.z - z)); }
+      if (clear > bestScore) { bestScore = clear; best = lanes[i]; }
+    }
+    if (bestScore < 4 && !force) return false; // boxed in by traffic: try again shortly
+    G.pickups.push({ z: z, x: best, t: 0 }); G.pickupsSpawned++; return true;
+  }
+  function updatePickups(dt) {
+    if (G.mode !== "play" && G.mode !== "crash") return;
+    if (G.mode === "play") {
+      G.pickupTimer -= dt;
+      if (G.pickupTimer <= 0) { if (spawnPickup(false)) G.pickupTimer = nextPickupIn(); else G.pickupTimer = 1.5; }
+    }
+    var pz = G.pos + D_PLAYER;
+    for (var i = G.pickups.length - 1; i >= 0; i--) {
+      var p = G.pickups[i]; p.t += dt;
+      if (p.z < G.pos - 1) { G.pickups.splice(i, 1); continue; }
+      if (G.mode === "play" && Math.abs(p.z - pz) < 0.75 && Math.abs(p.x - G.x) < 0.3) { G.pickups.splice(i, 1); collectRapid(p); }
+    }
+    if (G.rapidT > 0 && G.mode === "play") { G.rapidT = Math.max(0, G.rapidT - dt); if (G.rapidT === 0) { G.rapidEnded = (G.rapidEnded || 0) + 1; popup("RAPID FIRE OVER", "#b9c0ff"); } }
+  }
+  function collectRapid(p) {
+    var ext = G.rapidT > 0; G.rapidT = Math.min(RAPID_MAX, G.rapidT + RAPID_T); G.rapidMax = Math.max(RAPID_T, G.rapidT); G.pickupsGot++;
+    popup(ext ? "RAPID FIRE +" + RAPID_T + "s" : "RAPID FIRE!", "#ffe14a");
+    G.bannerName = ext ? "RAPID FIRE EXTENDED" : "RAPID FIRE!"; G.bannerT = 1.8;
+    var s = objScreen(p.z, p.x, 0.3); burst(s.cx, s.y, 30, hexOf3(PC.hud), 300); burst(s.cx, s.y, 16, "#ffffff", 220);
+    sfxRapidPickup();
+  }
+  function sfxRapidPickup() {
+    Audio.rapidPickups = (Audio.rapidPickups || 0) + 1;
+    if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime, notes = [660, 880, 1320, 1760];
+    for (var i = 0; i < notes.length; i++) { var o = c.createOscillator(), g = c.createGain(), t0 = t + i * 0.055; o.type = "square"; o.frequency.setValueAtTime(notes[i], t0); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16); o.connect(g); g.connect(Audio.sfxGain); o.start(t0); o.stop(t0 + 0.18); }
+    var n = c.createBufferSource(), f = c.createBiquadFilter(), ng = c.createGain(); n.buffer = Audio.noise; f.type = "bandpass"; f.Q.value = 2; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(6000, t + 0.3); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.12, t + 0.05); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); n.connect(f); f.connect(ng); ng.connect(Audio.sfxGain); n.start(t); n.stop(t + 0.36);
+  }
+  function sfxRapidShot(kind) { // distinct rapid-fire gun: bright zap + crack, shorter than the normal shots
+    Audio.rapidSfx = (Audio.rapidSfx || 0) + 1; Audio.lastRapidShot = kind;
+    if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime, base = kind === "missile" ? 520 : kind === "plasma" ? 1900 : 1250;
+    var o = c.createOscillator(), g = c.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(base * 1.6, t); o.frequency.exponentialRampToValueAtTime(base * 0.45, t + 0.045);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055); o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.06);
+    var n = c.createBufferSource(), f = c.createBiquadFilter(), ng = c.createGain(); n.buffer = Audio.noise; f.type = "highpass"; f.frequency.value = 3800; ng.gain.setValueAtTime(0.09, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); n.connect(f); f.connect(ng); ng.connect(Audio.sfxGain); n.start(t); n.stop(t + 0.035);
+  }
+  function drawPickups() {
+    var col = hexOf3(PC.hud), col2 = hexOf3(PC.hud2);
+    for (var i = 0; i < G.pickups.length; i++) {
+      var p = G.pickups[i], d = p.z - G.pos; if (d < 0.5 || d > VIEW) continue;
+      var u = roadHalf(d), cx = W / 2 + curveOff(d) + p.x * u, by = groundY(d), fade = Math.min(1, (VIEW - d) / 8), bob = Math.sin(animT * 4 + p.t) * 0.06 * u, cy = by - 0.42 * u + bob, R = 0.3 * u, pulse = 0.75 + 0.25 * Math.sin(animT * 8);
+      ctx.save(); ctx.globalAlpha = fade;
+      glow(cx, cy, R * 2.4, col, 0.55 * pulse * fade); ctx.globalAlpha = fade;
+      // ground ring
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 0.025 * u); ctx.globalAlpha = fade * 0.6; ctx.beginPath(); ctx.ellipse(cx, by, R * 1.1, R * 0.3, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = fade;
+      // capsule
+      ctx.fillStyle = "rgba(8,8,26,.9)"; ctx.strokeStyle = col2; ctx.lineWidth = Math.max(1.5, 0.035 * u); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.stroke();
+      // lightning bolt icon
+      ctx.fillStyle = "#fff6a0"; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath();
+      var b = [[0.08, -0.72], [-0.42, 0.08], [-0.08, 0.08], [-0.16, 0.74], [0.44, -0.14], [0.08, -0.14]];
+      for (var k = 0; k < b.length; k++) { var bx = cx + b[k][0] * R, byy = cy + b[k][1] * R; if (k === 0) ctx.moveTo(bx, byy); else ctx.lineTo(bx, byy); }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function drawRapidHud() {
+    if (G.rapidT <= 0 || G.mode === "menu") return;
+    var w = Math.min(170, W * 0.4), h = 9, x = W / 2 - w / 2, y = W < 700 ? 128 : 18, frac = Math.max(0, Math.min(1, G.rapidT / G.rapidMax)), blink = G.rapidT < 2 && Math.floor(G.time * 6) % 2 === 0;
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.font = "800 12px 'Trebuchet MS', system-ui, sans-serif"; ctx.fillStyle = blink ? "#ffffff" : "#ffe14a"; ctx.shadowColor = "#ffe14a"; ctx.shadowBlur = 10;
+    ctx.fillText("RAPID FIRE  " + G.rapidT.toFixed(1) + "s", W / 2, y - 4);
+    ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = blink ? "#ffffff" : "#ffe14a"; ctx.shadowColor = "#ffe14a"; ctx.shadowBlur = 8; ctx.fillRect(x, y, w * frac, h);
+    ctx.restore();
+    G.rapidHud = { x: x, y: y, w: w, h: h };
+  }
   function steerInput() {
     var d = 0;
     if (keys.left) d -= 1; if (keys.right) d += 1; d += touch.dir;
@@ -1872,6 +1959,8 @@
         if (!o.passed && dz < zhitBack + 0.2 && gap < 0.16) { o.passed = true; G.score += 60 * (G.boost > 0 ? 2 : 1); popup("NEAR MISS +60", "#00f0ff"); G.nearMiss++; if (G.drift) { G.driftBonus += 0.6; G.score += 40; } }
       }
     }
+    updatePickups(dt);
+    G.muzzleT = Math.max(0, (G.muzzleT || 0) - dt);
     updateParticles(dt);
     for (var k = G.popups.length - 1; k >= 0; k--) { G.popups[k].t += dt; if (G.popups[k].t > 1) G.popups.splice(k, 1); }
     G.shake = Math.max(0, G.shake - dt);
@@ -2000,11 +2089,11 @@
       if (list[i].prop) drawProp(list[i]); else drawObstacle(list[i]);
     }
     if (!drewPlayer && G.mode !== "menu") drawPlayer();
-    if (G.mode !== "menu") drawShots();
+    drawPickups(); if (G.mode !== "menu") drawShots(); if (G.muzzleT > 0 && G.mode !== "menu") drawMuzzle();
     if (G.mode === "play" || G.mode === "pause") drawSpeedLines();
     for (var p = 0; p < G.particles.length; p++) { var q = G.particles[p]; ctx.globalAlpha = Math.max(0, 1 - q.t / q.life); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
     ctx.globalAlpha = 1;
-    if (G.mode !== "menu") { drawEdgeGlow(); drawCopWarning(); drawRearView(); drawHUD(); drawBanner(); }
+    if (G.mode !== "menu") { drawEdgeGlow(); drawCopWarning(); drawRearView(); drawHUD(); drawRapidHud(); drawBanner(); }
     ctx.restore();
   }
 
