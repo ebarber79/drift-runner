@@ -54,6 +54,14 @@
   .chip { font-size:clamp(10px,2.6vw,12px); border:1.5px solid; border-radius:8px; padding:5px 8px; letter-spacing:.05em; text-transform:uppercase; background:rgba(10,12,30,.6); }
   .chip.off { opacity:.5; border-color:#555 !important; color:#99a !important; }
   .row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .howto { margin:14px auto 0; text-align:left; max-width:520px; padding:10px 14px; border:1.5px solid rgba(0,240,255,.45); border-radius:12px; background:rgba(8,10,28,.72); box-shadow:0 0 14px rgba(0,240,255,.18); max-height:46vh; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  .howto .hh { text-align:center; font-weight:800; letter-spacing:.22em; text-transform:uppercase; color:#ffe14a; text-shadow:0 0 8px #ffe14a; font-size:clamp(12px,3vw,15px); margin-bottom:4px; }
+  .howto p { margin:4px 0; line-height:1.45; }
+  .help { font-size:clamp(12px, 3vw, 14px); }
+  @media (max-width:520px) { .howto { padding:8px 10px; margin-top:10px; max-height:44vh; } .howto p { margin:3px 0; line-height:1.38; } }
+  @media (max-height:820px) { .howto { max-height:38vh; } .howto p { margin:2px 0; line-height:1.35; } }
+  @media (hover:none) and (pointer:coarse) and (max-height:820px) { .howto { max-height:calc(100vh - 335px); } }
+  body.menu #driftBtn, body.menu #fireBtn { visibility:hidden; }
 </style>
 </head>
 <body>
@@ -73,11 +81,18 @@
         <button id="ovBtn" class="btn">Start</button>
         <button id="ovBtn2" class="btn pink" style="display:none">Restart</button>
       </div>
-      <p class="help" id="ovHelp">
-        <b>Arrow keys / A D</b> steer &nbsp;·&nbsp; <b>Space / Shift / Down</b> drift &nbsp;·&nbsp; <b>F / X / J</b> shoot (hold for auto-fire) &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart<br>
-        <b>Touch:</b> hold left / right half (or swipe) to steer, hold the <b>DRIFT</b> button to drift, hold <b>FIRE</b> to shoot. The 🔊 button mutes music and sounds.<br>
-        Drift while steering to charge the boost, release for a speed burst and 2× score. Shoot rivals, barriers, pylons and walls for points, or dodge them. Score big to upgrade your car: each tier brings a new look, weapon, sounds and music.
-      </p>
+      <div class="help" id="ovHelp">
+        <div class="howto" id="howto">
+          <div class="hh">How to play</div>
+          <p><b>Goal:</b> race, dodge or shoot traffic, score points, upgrade your car.</p>
+          <p class="ctl"><b>Keyboard:</b> Arrow keys / A D steer &middot; Space / Shift / Down drift &middot; F / X / J shoot (hold for auto-fire) &middot; M mute &middot; P / Esc pause &middot; R restart</p>
+          <p class="ctl"><b>Touch:</b> hold the left / right half to steer &middot; hold <b>DRIFT</b> to drift &middot; hold <b>FIRE</b> to shoot &middot; &#128266; mutes</p>
+          <p><b>Drift boost:</b> drift while steering to charge; release for a speed burst and 2&times; score.</p>
+          <p><b>Laser energy:</b> shooting drains the energy meter; it refills when you stop.</p>
+          <p><b>Upgrades:</b> new cars at <b>6,000</b>, <b>18,000</b> and <b>36,000</b> points, each with a new weapon, sounds and music. Your gun gets faster and punchier the further you go within each car.</p>
+          <p><b>Police:</b> from the 2nd car, police chase you from behind. Dodge them or shoot them down for big points.</p>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -100,7 +115,7 @@
   function saveGarage(v) { try { localStorage.setItem(GARAGE_KEY, String(v)); } catch (e) {} }
 
   // ---------- tuning ----------
-  var DNEAR = 1.0, VIEW = 46, D_PLAYER = 1.1;
+  var DNEAR = 1.0, VIEW = 46, D_PLAYER = 1.1, CAM_NEAR = 0.58; // camera sits behind the player: bottom of screen = d 0.58, so cops closing from behind are visible
   var SPEED0 = 15, SPEED_MAX = 50, ACCEL = 0.36;
   var CAR_W = 0.2;                 // player width in road-half-widths
 
@@ -300,33 +315,46 @@
 
 
   // ---- SFX
-  function sfxShoot(kind) {
+  function sfxShoot(kind, ramp) {
     if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime, i, o, g;
+    var r = ramp || 0, pm = 1 + 0.5 * r, vol = 1 + 0.35 * r;
+    Audio.lastShot = { kind: kind, ramp: r, pitchMul: pm, vol: vol, layers: r > 0.6 ? 2 : (r > 0.25 ? 1 : 0) };
+    function extra() { // ramp layers: a bright click plus, higher up, a sub thump
+      if (r <= 0.25) return;
+      var n = c.createBufferSource(), f = c.createBiquadFilter(), cg = c.createGain(); n.buffer = Audio.noise; f.type = "highpass"; f.frequency.value = 2500 + 3000 * r;
+      cg.gain.setValueAtTime(0.12 * r * vol, t); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      n.connect(f); f.connect(cg); cg.connect(Audio.sfxGain); n.start(t); n.stop(t + 0.06);
+      if (r <= 0.6) return;
+      var so = c.createOscillator(), sg = c.createGain(); so.type = "sine"; so.frequency.setValueAtTime(160 * pm, t); so.frequency.exponentialRampToValueAtTime(50, t + 0.12);
+      sg.gain.setValueAtTime(0.25 * r, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.13); so.connect(sg); sg.connect(Audio.sfxGain); so.start(t); so.stop(t + 0.14);
+    }
+    extra();
     if (kind === "spread") {
       for (i = 0; i < 3; i++) { o = c.createOscillator(); g = c.createGain(); o.type = "square"; var t0 = t + i * 0.022;
-        o.frequency.setValueAtTime(900 - i * 120, t0); o.frequency.exponentialRampToValueAtTime(160, t0 + 0.14);
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.13, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+        o.frequency.setValueAtTime((900 - i * 120) * pm, t0); o.frequency.exponentialRampToValueAtTime(160 * pm, t0 + 0.14);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.13 * vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
         o.connect(g); g.connect(Audio.sfxGain); o.start(t0); o.stop(t0 + 0.17); }
       return;
     }
     if (kind === "plasma") {
-      o = c.createOscillator(); g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.06);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o = c.createOscillator(); g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(2600 * pm, t); o.frequency.exponentialRampToValueAtTime(700 * pm, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11 * vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
       o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.09); return;
     }
     if (kind === "missile") {
       var n = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain(); n.buffer = Audio.noise; f.type = "bandpass"; f.Q.value = 1.2;
-      f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2800, t + 0.38);
-      g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.4, t + 0.05); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      f.frequency.setValueAtTime(400 * pm, t); f.frequency.exponentialRampToValueAtTime(2800 * pm, t + 0.38);
+      g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.4 * vol, t + 0.05); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
       n.connect(f); f.connect(g2); g2.connect(Audio.sfxGain); n.start(t); n.stop(t + 0.45);
-      o = c.createOscillator(); g = c.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.25);
-      g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.3); return;
+      o = c.createOscillator(); g = c.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(140 * pm, t); o.frequency.exponentialRampToValueAtTime(55 * pm, t + 0.25);
+      g.gain.setValueAtTime(0.3 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.3); return;
     }
     for (i = 0; i < 2; i++) { o = c.createOscillator(); g = c.createGain(); o.type = i ? "square" : "sawtooth"; var off = i ? 7 : 0;
-      o.frequency.setValueAtTime(1500 + off, t); o.frequency.exponentialRampToValueAtTime(320, t + 0.13);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.frequency.setValueAtTime((1500 + off) * pm, t); o.frequency.exponentialRampToValueAtTime(320 * pm, t + 0.13);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
       o.connect(g); g.connect(Audio.sfxGain); o.start(t); o.stop(t + 0.16); }
   }
+
   function sfxBoom(big, kind) {
     if (!audioReady()) return; var c = Audio.ctx, t = c.currentTime, dur = big ? 0.9 : 0.45;
     if (kind === "plasma") dur = 0.22; else if (kind === "spread") dur = 0.34;
@@ -421,20 +449,30 @@
 
   var fireBtn = document.getElementById("fireBtn");
   function pushShot(z, x, dx, kind, w, hw, extra) {
-    var sh = { z: z, x: x, dx: dx, kind: kind, sp: w.speed, pierce: w.pierce || 1, hw: hw, col: w.col, core: w.core, tgt: null, age: 0 };
+    var sh = { z: z, x: x, dx: dx, kind: kind, sp: shotSpeedNow(), pierce: w.pierce || 1, hw: hw, col: w.col, core: w.core, tgt: null, age: 0 };
     G.shots.push(sh); return sh;
   }
+  // ---- in-tier weapon ramp: 0 at the tier's threshold, 1 at the next threshold (tier 4: 36k -> 60k), capped
+  var RAMP_END_T4 = 60000;
+  function rampOf() {
+    var T = TIERS[G.tier - 1], end = G.tier < TIERS.length ? TIERS[G.tier].at : RAMP_END_T4;
+    return Math.max(0, Math.min(1, (G.score - T.at) / (end - T.at)));
+  }
+  function fireCdNow() { return TI().w.cd * (1 - 0.4 * rampOf()); }
+  function fireCostNow() { return TI().w.cost * (1 - 0.4 * rampOf()); } // cost falls with the cooldown, so energy drain per second stays flat
+  function shotSpeedNow() { return TI().w.speed * (1 + 0.3 * rampOf()); }
   function tryFire() {
     if (G.mode !== "play" || G.fireCd > 0) return;
     var w = TI().w;
-    if (G.energy < w.cost) { if (G.time - G.lastEmpty > 0.3) { sfxEmpty(); G.lastEmpty = G.time; } return; }
-    G.energy -= w.cost; G.fireCd = w.cd;
+    var cost = fireCostNow();
+    if (G.energy < cost) { if (G.time - G.lastEmpty > 0.3) { sfxEmpty(); G.lastEmpty = G.time; } return; }
+    G.energy -= cost; G.fireCd = fireCdNow();
     var z0 = G.pos + D_PLAYER + 0.35, k;
     if (w.kind === "twin") { for (k = -1; k <= 1; k += 2) pushShot(z0, G.x + k * 0.065, 0, "twin", w, 0.035); }
     else if (w.kind === "spread") { for (k = -1; k <= 1; k++) pushShot(z0, G.x + k * 0.04, k * 0.95, "spread", w, 0.045); }
     else if (w.kind === "plasma") { G.fireSide = G.fireSide > 0 ? -1 : 1; pushShot(z0, G.x + G.fireSide * 0.07, 0, "plasma", w, 0.06); }
     else { for (k = -1; k <= 1; k += 2) pushShot(z0, G.x + k * 0.1, k * 0.4, "missile", w, 0.08); }
-    sfxShoot(w.kind);
+    sfxShoot(w.kind, rampOf());
   }
   function objScreen(z, x, h) {
     var d = z - G.pos, rh = roadHalf(d);
@@ -541,17 +579,19 @@
   function copCount() { var n = 0; for (var i = 0; i < G.obs.length; i++) if (G.obs[i].cop) n++; return n; }
   function spawnCop(kind, dz, x) {
     var o = { cop: true, name: "cop", c: "#2a6bff", w: 0.27, h: 0.46, hp: COP_HP, maxhp: COP_HP, flash: 0, ph: Math.random() * 3, t: 0, passed: false,
-      kind: kind, state: kind === "chase" ? "chase" : (kind === "box" ? "box" : "weave"), x: x === undefined ? 0 : x, z: G.pos + dz, pz: G.pos + dz,
-      closing: 5 + G.tier * 0.8 + Math.random() * 2, bias: (Math.random() < 0.5 ? -1 : 1) * [0, 0.3, 0.26, 0.18, 0.1][G.tier], cx: x === undefined ? 0 : x, side: 1 };
+      kind: kind, state: "chase", x: x === undefined ? 0 : x, z: G.pos + dz, pz: G.pos + dz,
+      closing: 5.5 + G.tier * 0.9 + Math.random() * 1.5, bias: (Math.random() < 0.5 ? -1 : 1) * [0, 0.42, 0.38, 0.34, 0.3][G.tier],
+      cx: x === undefined ? 0 : x, side: 1, hold: 0, vx: 0, rel: 0, drop: 0 };
     G.obs.push(o); G.copSpawned++; return o;
   }
-  G.spawnCop = function (kind, dz, x) { return spawnCop(kind, dz === undefined ? 20 : dz, x === undefined ? G.x : x); };
+  G.spawnCop = function (kind, dz, x) { var o = spawnCop(kind, dz === undefined ? -16 : dz, x === undefined ? G.x : x); if (kind !== "chase" && o.z - G.pos > 0.5) { o.state = kind; } return o; };
   function spawnCopWave() {
     var k = G.tier, r = Math.random(), px = G.x;
-    if (k >= 3 && r < 0.3) { var a = spawnCop("box", VIEW * 0.8, px - 0.5), b = spawnCop("box", VIEW * 0.8 + 1.2, px + 0.5); a.side = -1; b.side = 1; }
-    else if (r < 0.6) spawnCop("chase", -16, px + (Math.random() < 0.5 ? -0.55 : 0.55));
-    else spawnCop("weave", VIEW * 0.75, rand(-0.6, 0.6));
+    if (k >= 3 && r < 0.3) { var a = spawnCop("box", -15, px - 0.7), b = spawnCop("box", -16.5, px + 0.7); a.side = -1; b.side = 1; b.closing = a.closing; }
+    else if (r < 0.6) spawnCop("chase", -16, px + (Math.random() < 0.5 ? -0.6 : 0.6));
+    else spawnCop("weave", -14, px + (Math.random() < 0.5 ? -0.65 : 0.65));
   }
+  function turnToward(o, target, rate, dt) { o.x += Math.max(-rate * dt, Math.min(rate * dt, target - o.x)); o.x = Math.max(-0.9, Math.min(0.9, o.x)); }
   function updateCops(dt, eff) {
     if (G.tier >= 2 && G.upg === null) {
       G.copTimer -= dt;
@@ -561,26 +601,52 @@
         G.copTimer = ([0, 0, 15, 9.5, 6.5][G.tier] || 9) * rand(0.75, 1.3);
       }
     }
+    var P = D_PLAYER;
     for (var i = 0; i < G.obs.length; i++) {
       var o = G.obs[i]; if (!o.cop) continue;
       o.t += dt; o.flash = Math.max(0, o.flash - dt); o.pz = o.z;
-      var dz = o.z - G.pos;
+      var dz = o.z - G.pos, rel = eff - (o.rel || 0) * 0; // player forward speed
+      var turn = 0.42 + G.tier * 0.07;
       if (o.state === "chase") {
-        o.z += (eff + o.closing) * dt;
-        if (dz < -3.5) o.x += Math.max(-1, Math.min(1, (G.x + o.bias - o.x))) * 0.7 * dt;
-        if (dz > 2.5) { o.state = "weave"; o.cx = o.x; }
+        // closing in from behind: faster than the player, homing on the player's lane (steering locked once very close)
+        o.z += (eff + o.closing - (G.boost > 0 ? 9 : 0)) * dt;
+        if (dz < -2.5) turnToward(o, G.x + (o.kind === "box" ? o.side * 0.62 : o.bias), 0.45 + G.tier * 0.04, dt); // commits to its line early, so the pass is dodgeable
+        if (dz >= P - 0.42) { o.state = o.kind === "chase" ? "tail" : o.kind; o.hold = 0; o.cx = o.x; }
+      } else if (o.state === "tail") {
+        // sits on the player's tail, trying to ram, then pulls out and passes
+        o.hold += dt;
+        o.z += (eff + Math.max(-3, Math.min(3, ((P - 0.5) - dz) * 2.2))) * dt;
+        turnToward(o, G.x + o.bias * 1.0, turn * 0.55, dt);
+        if (o.hold > 2.6 + G.tier * 0.2) { o.state = "pass"; o.side = o.x <= G.x ? -1 : 1; }
       } else if (o.state === "weave") {
-        o.z += eff * 0.78 * dt;
-        o.cx += Math.max(-1, Math.min(1, G.x - o.cx)) * 0.35 * dt;
-        o.x = Math.max(-0.88, Math.min(0.88, o.cx + Math.sin(o.t * 1.8 + o.ph) * 0.3));
-      } else {
-        o.z += eff * 0.8 * dt;
-        o.x += Math.max(-1, Math.min(1, (G.x + o.side * 0.5 - o.x))) * 0.5 * dt; o.x = Math.max(-0.9, Math.min(0.9, o.x));
+        // pulls alongside and weaves toward the player's lane
+        o.hold += dt;
+        o.z += (eff + Math.max(-3, Math.min(3, ((P + 0.55) - dz) * 1.6))) * dt;
+        o.cx += Math.max(-1, Math.min(1, G.x - o.cx)) * 0.3 * dt;
+        turnToward(o, o.cx + Math.sin(o.t * 1.7 + o.ph) * 0.34, turn * 1.6, dt);
+        if (o.hold > 4.5) o.state = "pass";
+      } else if (o.state === "box") {
+        // pulls alongside on its side and squeezes in
+        o.hold += dt;
+        o.z += (eff + Math.max(-3, Math.min(3, ((P + 0.35) - dz) * 1.6))) * dt;
+        turnToward(o, G.x + o.side * (o.hold > 1.2 ? 0.3 : 0.5), turn, dt);
+        if (o.hold > 4.2) o.state = "pass";
+      } else if (o.state === "pass") {
+        // pulls ahead, then slows to traffic pace so it stays ahead and shootable
+        o.z += (eff + (dz < P + 4.5 ? 7 : 0)) * dt;
+        if (dz > P + 2.2) { o.state = "ahead"; }
+      } else { // ahead
+        o.hold += dt;
+        o.z += o.hold < 7 ? (eff + Math.max(-1.5, Math.min(1.5, (P + 5.0 - dz) * 1.2))) * dt : eff * 0.7 * dt; // holds ahead, shootable, then falls back and drops away
+        if (o.hold < 7) { o.cx += Math.max(-1, Math.min(1, G.x - o.cx)) * 0.25 * dt; turnToward(o, o.cx + Math.sin(o.t * 1.5 + o.ph) * 0.25, turn, dt); }
+        else turnToward(o, o.x < G.x ? -0.86 : 0.86, 0.6, dt); // dropping back: pulls to the road edge so it slips past the player
       }
+      // player boosts away: cops behind drop back
+      if (G.boost > 0 && o.z - G.pos < P - 0.6 && o.state !== "chase") { o.drop = (o.drop || 0) + dt; o.z -= 6 * dt; }
     }
   }
   function drawCop(o) {
-    var d = o.z - G.pos; if (d < 0.55 || d > VIEW) return;
+    var d = o.z - G.pos; if (d < CAM_NEAR - 0.02 || d > VIEW) return;
     var rh = roadHalf(d), cx = W / 2 + curveOff(d) + o.x * rh, base = groundY(d), w = o.w * rh, h = o.h * rh;
     var ph = Math.floor((G.time + o.ph) * 7) % 2, lc = ph ? "#ff2244" : "#2a6bff", rc = ph ? "#2a6bff" : "#ff2244";
     ctx.save(); ctx.globalAlpha = Math.min(1, (VIEW - d) / 8);
@@ -615,6 +681,32 @@
     ctx.fillStyle = g; ctx.fillRect(x - 200, H - 200, 400, 200);
     ctx.fillStyle = "#fff"; ctx.shadowColor = ph ? "#ff2244" : "#2a6bff"; ctx.shadowBlur = 12; ctx.textAlign = "center"; ctx.font = "800 13px system-ui, sans-serif";
     ctx.fillText("▲ POLICE BEHIND", Math.max(70, Math.min(W - 70, x)), fireBtn.offsetParent ? H - 208 : H - 54);
+    ctx.restore();
+  }
+  function drawRearView() {
+    if (G.mode !== "play" && G.mode !== "pause") return;
+    var cops = [], i, o, dz;
+    for (i = 0; i < G.obs.length; i++) { o = G.obs[i]; if (o.cop) { dz = o.z - G.pos; if (dz < D_PLAYER + 0.2 && dz > -24) cops.push(o); } }
+    if (!cops.length) return;
+    var mw = Math.min(150, W * 0.36), mh = Math.round(mw * 0.3), mx = W / 2 - mw / 2, my = 12;
+    if (W < 700) my = 64; // phones: below the sound/pause buttons
+    ctx.save();
+    ctx.fillStyle = "rgba(6,8,22,.72)"; ctx.strokeStyle = "rgba(0,240,255,.7)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(mx, my, mw, mh, 8) : ctx.rect(mx, my, mw, mh); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(mx + 2, my + 2, mw - 4, mh - 4); ctx.clip();
+    // road in the mirror
+    ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(mx + mw * 0.08, my + mh * 0.5, mw * 0.84, 1);
+    var px = mx + mw / 2 + G.x * mw * 0.36, py = my + mh * 0.2;
+    ctx.fillStyle = TI().col; ctx.shadowColor = TI().col; ctx.shadowBlur = 6; ctx.fillRect(px - 5, py - 3, 10, 6);
+    for (i = 0; i < cops.length; i++) {
+      o = cops[i]; dz = o.z - G.pos; var f = Math.max(0, Math.min(1, (D_PLAYER - dz) / 18));
+      var cxp = mx + mw / 2 + o.x * mw * 0.36, cyp = py + 6 + f * (mh - 12);
+      var ph = Math.floor((G.time + o.ph) * 7) % 2, sz = 7 - f * 3;
+      ctx.fillStyle = "#f4f6ff"; ctx.shadowBlur = 0; ctx.fillRect(cxp - sz / 2, cyp - sz * 0.4, sz, sz * 0.8);
+      ctx.fillStyle = ph ? "#ff2244" : "#2a6bff"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fillRect(cxp - sz / 2, cyp - sz * 0.4 - 2, sz, 2);
+    }
+    ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.font = "700 8px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("REAR", W / 2, my + mh + 2);
     ctx.restore();
   }
   // ---- siren (Web Audio): wail + Doppler-ish pitch and distance volume, follows the nearest cop
@@ -668,7 +760,7 @@
 
   // ---------- projection ----------
   function roadHalf(d) { return ROAD * DNEAR / d; }
-  function groundY(d) { return HY + (H - HY) * DNEAR / d; }
+  function groundY(d) { return HY + (H - HY) * CAM_NEAR / d; }
   function curveOff(d) { var u = (d - DNEAR) / VIEW; return G.curve * u * u * W * 0.55 + 0; }
   function playerScreenX() { return W / 2 + G.x * roadHalf(D_PLAYER) + curveOff(D_PLAYER); }
 
@@ -716,7 +808,7 @@
     var step = 2, y, t = H - HY;
     for (y = HY; y < H; y += step) {
       var tt = y + step / 2 - HY; if (tt < 0.5) tt = 0.5;
-      var d = DNEAR * t / tt, rh = roadHalf(d), cx = W / 2 + curveOff(d);
+      var d = CAM_NEAR * t / tt, rh = roadHalf(d), cx = W / 2 + curveOff(d);
       var band = Math.floor((d + G.pos) / 2.2) & 1, band2 = Math.floor((d + G.pos) / 1.1) & 1;
       var haze = Math.min(1, d / VIEW);
       // ground
@@ -893,6 +985,14 @@
     var wp = TI().w; ctx.fillStyle = G.energy < wp.cost ? "#ff3b3b" : wp.col; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.fillRect(ex, ey, ew * (G.energy / ENERGY_MAX), eh);
     ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.textAlign = "right"; ctx.font = "600 11px system-ui, sans-serif"; ctx.fillText(TI().weapon, ex + ew, ey - 6);
+    var rp = rampOf(), pct = Math.round((1 / (1 - 0.4 * rp) - 1) * 100);
+    G.ramp = rp; G.fireRatePct = pct;
+    ctx.fillStyle = rp > 0.66 ? "#ffe14a" : "#b9c0ff"; ctx.font = "700 10px system-ui, sans-serif";
+    var fy = fireBtn.offsetParent ? ey + eh + 12 : ey - 31;
+    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.fillText("FIRE RATE +" + pct + "%", ex + ew, fy);
+    if (fireBtn.offsetParent) for (var pi = 0; pi < 5; pi++) { var on = rp >= (pi + 1) / 5 - 0.001; ctx.fillStyle = on ? TI().col : "rgba(255,255,255,.18)"; ctx.fillRect(ex + ew - 5 * 9 + pi * 9, fy + 13, 6, 4); }
+    else { var lab = ctx.measureText("FIRE RATE +" + pct + "%").width; for (var pj = 0; pj < 5; pj++) { var on2 = rp >= (pj + 1) / 5 - 0.001; ctx.fillStyle = on2 ? TI().col : "rgba(255,255,255,.18)"; ctx.fillRect(ex + ew - lab - 10 - (5 - pj) * 8, fy + 3, 6, 5); } }
     // popups
     ctx.textAlign = "center"; ctx.font = "800 " + (fs * 1.1) + "px 'Trebuchet MS', system-ui, sans-serif";
     for (var i = 0; i < G.popups.length; i++) { var p = G.popups[i]; ctx.globalAlpha = Math.max(0, 1 - p.t / 1.0); ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 12; ctx.fillText(p.text, W / 2, HY + 20 - p.t * 40 + i * 4); }
@@ -981,7 +1081,7 @@
     var half = (CAR_W * 1.0) / 2;
     for (var i = G.obs.length - 1; i >= 0; i--) {
       var o = G.obs[i], dz = o.z - G.pos, dzPrev = (o.cop ? o.pz : o.z) - prev;
-      if (dz < -2 && !(o.cop && o.state === "chase")) { G.obs.splice(i, 1); continue; }
+      if (o.cop ? (dz < -26 || dz > VIEW + 4) : dz < -2) { G.obs.splice(i, 1); continue; }
       var zhitFront = D_PLAYER + 0.25, zhitBack = D_PLAYER - 0.55;
       if (dz <= zhitFront && dzPrev >= zhitBack) {
         var gap = Math.abs(o.x - G.x) - (o.w / 2 + half * 0.82);
@@ -1021,7 +1121,7 @@
 
   // ---------- overlay / modes ----------
   function showOverlay(kind, newBest) {
-    overlay.classList.remove("hidden"); renderGarage();
+    overlay.classList.remove("hidden"); renderGarage(); document.body.classList.toggle("menu", kind === "menu");
     ovBtn2.style.display = "none"; ovHelp.style.display = "";
     if (kind === "menu") {
       ovTitle.innerHTML = 'Drift <span>Runner</span>'; ovSub.textContent = "Neon Endless Racer"; ovStats.textContent = G.best ? "BEST " + G.best : ""; ovBtn.textContent = "Start";
@@ -1039,7 +1139,7 @@
       h += '<span class="chip' + (on ? '' : ' off') + '" style="color:' + T.col + ';border-color:' + T.col + '">' + (on ? T.name : '🔒 ' + T.at.toLocaleString("en-US") + ' pts') + '</span>'; }
     garageEl.innerHTML = h + '</div>';
   }
-  function hideOverlay() { overlay.classList.add("hidden"); }
+  function hideOverlay() { overlay.classList.add("hidden"); document.body.classList.remove("menu"); }
   function startGame() { resetGame(); G.mode = "play"; hideOverlay(); }
   function pauseGame() { if (G.mode === "play") { G.mode = "pause"; keys.left = keys.right = keys.drift = keys.fire = false; touch.dir = 0; touch.drift = false; touch.fire = false; driftBtn.classList.remove("on"); fireBtn.classList.remove("on"); showOverlay("pause"); } }
   function resumeGame() { if (G.mode === "pause") { G.mode = "play"; hideOverlay(); } }
@@ -1119,7 +1219,7 @@
     if (G.mode === "play" || G.mode === "pause") drawSpeedLines();
     for (var p = 0; p < G.particles.length; p++) { var q = G.particles[p]; ctx.globalAlpha = Math.max(0, 1 - q.t / q.life); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
     ctx.globalAlpha = 1;
-    if (G.mode !== "menu") { drawCopWarning(); drawHUD(); }
+    if (G.mode !== "menu") { drawCopWarning(); drawRearView(); drawHUD(); }
     ctx.restore();
   }
 
