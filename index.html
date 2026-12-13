@@ -51,8 +51,9 @@
   @media (max-width:520px) { #overlay { padding:12px; } .help { font-size:12px; } }
   #garage { margin:4px 0 14px; }
   .cities { display:flex; gap:6px; align-items:center; justify-content:center; flex-wrap:wrap; margin:0 0 12px; }
-  .cities .clab { font-size:clamp(11px,2.8vw,13px); letter-spacing:.2em; color:#b9c0ff; text-transform:uppercase; margin-right:4px; }
-  .cities button { font:700 12px system-ui,sans-serif; letter-spacing:.08em; color:#9fb0ff; background:rgba(10,8,30,.7); border:1px solid rgba(120,140,255,.45); border-radius:999px; padding:7px 13px; min-height:34px; cursor:pointer; }
+  .cities .clab { font-size:clamp(11px,2.8vw,13px); letter-spacing:.2em; color:#b9c0ff; text-transform:uppercase; flex-basis:100%; text-align:center; margin:0 0 -2px; }
+  .cities button { font:700 12px system-ui,sans-serif; letter-spacing:.08em; color:#9fb0ff; background:rgba(10,8,30,.7); border:1px solid rgba(120,140,255,.45); border-radius:999px; padding:6px 11px; min-height:34px; cursor:pointer; }
+  .cities button.lock { opacity:.35; cursor:not-allowed; }
   .cities button.on { color:#fff; border-color:#00f0ff; box-shadow:0 0 10px rgba(0,240,255,.55); }
   #garage .gh { font-size:clamp(11px,2.8vw,13px); letter-spacing:.2em; color:#b9c0ff; text-transform:uppercase; margin-bottom:6px; }
   .chips { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
@@ -82,7 +83,7 @@
       <p class="sub" id="ovSub">Neon Endless Racer</p>
       <div class="stats" id="ovStats"></div>
       <div id="garage"></div>
-      <div id="cityPick" class="cities" role="group" aria-label="Start city"><span class="clab">Start city</span><button type="button" data-city="0">Miami</button><button type="button" data-city="1">LA</button><button type="button" data-city="2">ATL</button><button type="button" data-city="3">DC</button></div>
+      <div id="cityPick" class="cities" role="group" aria-label="Start city"><span class="clab">Start city</span><button type="button" data-city="0">Miami</button><button type="button" data-city="1">LA</button><button type="button" data-city="2">ATL</button><button type="button" data-city="3">DC</button><button type="button" data-city="4">Chicago</button><button type="button" data-city="5">Houston</button><button type="button" data-city="6">Baltimore</button><button type="button" data-city="7">New Orleans</button></div>
       <div class="row">
         <button id="ovBtn" class="btn">Start</button>
         <button id="ovBtn2" class="btn pink" style="display:none">Restart</button>
@@ -94,7 +95,7 @@
           <p class="ctl"><b>Keyboard:</b> Arrow keys / A D steer &middot; Space / Shift / Down drift &middot; F / X / J shoot (hold for auto-fire) &middot; M mute &middot; P / Esc pause &middot; R restart</p>
           <p class="ctl"><b>Touch:</b> hold the left / right half to steer &middot; hold <b>DRIFT</b> to drift &middot; hold <b>FIRE</b> to shoot &middot; &#128266; mutes</p>
           <p><b>Drift boost:</b> hold drift while steering for a huge slide with smoke and glowing skid marks. The meter charges blue &rarr; orange &rarr; purple (<b>NICE / GREAT / INSANE</b>); edges and traffic raise your combo multiplier. Release on the <b>RELEASE!</b> flash for a perfect turbo and bonus points.</p>
-          <p><b>Scenery:</b> pick your start city (<b>Miami, LA, ATL or DC</b>) &mdash; each has its own skyline, bridges and music (dembow, G-funk, trap, go-go). Tire road noise, squeals and rumble strips follow your driving, and speed streaks and light trails stretch as you go faster.</p>
+          <p><b>Scenery:</b> pick your start city (<b>Miami, LA, ATL, DC, Chicago, Houston, Baltimore or New Orleans</b>) &mdash; each has its own skyline, bridges and music (dembow, G-funk, trap, go-go, house, chopped & screwed, Baltimore club, bounce). Tire road noise, squeals and rumble strips follow your driving, and speed streaks and light trails stretch as you go faster.</p>
           <p><b>Rapid fire:</b> hold <b>FIRE</b> (or F / X / J) to keep shooting. Grab the glowing lightning pickups on the road for <b>RAPID FIRE</b>: about 8 s of much faster shots with almost no energy drain (grab another to extend it).</p>
           <p><b>Laser energy:</b> shooting drains the energy meter; it refills when you stop.</p>
           <p><b>Upgrades:</b> new cars at <b>6,000</b>, <b>18,000</b> and <b>36,000</b> points, each with a new weapon, sounds and music. Your gun gets faster and punchier the further you go within each car.</p>
@@ -149,7 +150,7 @@
     obs: [], nextSpawn: 40, particles: [], popups: [], shake: 0, crashT: 0, nearMiss: 0,
     shots: [], energy: 100, fireCd: 0, kills: 0, lastEmpty: -1, fireHeld: false, tier: 1, track: "synthwave", invuln: 0, upg: null, fireSide: 1, garage: loadGarage(), copTimer: 9, copKills: 0, copSpawned: 0,
     slide: 0, driftT: 0, dlevel: 0, dmult: 1, driftPts: 0, driftDir: 1, driftBonus: 0, perfectUntil: 0, boostLvl: 0, boostMul: 1, edgeGlow: 0, edgeCol: '#ffffff',
-    smoke: [], skids: [], stroke: 0, smokeAcc: 0, skidBreak: false, lastDriftSfx: -9, lastRelease: null, driftNear: false, driftEdge: false, detail: 2, fps: 60, biome: 'miami', cityIdx: 0, startCity: (function () { try { var v = +localStorage.getItem('driftRunner.city'); return v >= 0 && v < 4 ? v | 0 : 0; } catch (e) { return 0; } })(), streakN: 0, bannerT: 0, bannerName: '', water: 0, bridge: 0
+    smoke: [], skids: [], stroke: 0, smokeAcc: 0, skidBreak: false, lastDriftSfx: -9, lastRelease: null, driftNear: false, driftEdge: false, detail: 2, fps: 60, biome: 'miami', cityIdx: 0, startCity: (function () { try { var v = +localStorage.getItem('driftRunner.city'); return v >= 0 && v < 8 ? v | 0 : 0; } catch (e) { return 0; } })(), streakN: 0, bannerT: 0, bannerName: '', water: 0, bridge: 0
   };
   var D = { lvl: 2, max: 2, rowStep: 2, propSp: 3, windows: true, sparkles: 34, smokeMax: 100, clouds: 6, streaks: 38 };
   function setDetail(l) { l = Math.max(0, Math.min(2, l)); D.lvl = l; D.rowStep = [3, 2, 2][l]; D.propSp = [6, 5, 4][l]; D.windows = l >= 1; D.sparkles = [0, 14, 34][l]; D.smokeMax = [30, 60, 100][l]; D.clouds = [2, 4, 6][l]; D.streaks = [10, 22, 38][l]; G.detail = l; }
@@ -159,7 +160,7 @@
   var touch = { dir: 0, drift: false, id: null, startX: 0, fire: false };
 
   function resetGame() {
-    G.pos = G.startCity ? G.startCity * BIOME_LEN : 0; G.speed = SPEED0; G.x = 0; G.vx = 0; G.tilt = 0;
+    G.pos = G.startCity ? cityPos(G.startCity) : 0; G.cityIdx = bidx(G.pos + 6); G.speed = SPEED0; G.x = 0; G.vx = 0; G.tilt = 0;
     G.curve = 0; G.curveTarget = 0; G.curveTimer = 3; G.curveAcc = 0;
     G.score = 0; G.time = 0; G.drift = false; G.charge = 0; G.boost = 0;
     G.obs.length = 0; G.nextSpawn = G.pos + 40; G.particles.length = 0; G.popups.length = 0; G.shake = 0; G.crashT = 0; G.nearMiss = 0;
@@ -572,11 +573,11 @@
   // ---- city music layer: Miami dembow/Miami-bass, LA G-funk, ATL trap, DC go-go (layered over tier music + race layer)
   var DCURVES = {};
   var cD = null;
-  function cityBus(i) { if (!Audio.cg) Audio.cg = []; if (!Audio.cg[i]) { var g = Audio.ctx.createGain(); g.gain.value = 0.0001; g.connect(Audio.musicGain); Audio.cg[i] = g; } return Audio.cg[i]; }
+  function cityBus(i) { if (!Audio.cg) Audio.cg = []; if (!Audio.cg[i]) { var g = Audio.ctx.createGain(); g.gain.value = 0.0001; g.connect(Audio.musicGain); if (!Audio.cKeep) { Audio.cKeep = Audio.ctx.createConstantSource(); Audio.cKeep.offset.value = 0; Audio.cKeep.start(); } Audio.cKeep.connect(g); Audio.cg[i] = g; } return Audio.cg[i]; }
   function cityFade() {
     var c = Audio.ctx, want = G.mode === "play" ? G.cityIdx : -1; if (Audio.cityIdx === want) return;
     var now = c.currentTime;
-    for (var i = 0; i < 4; i++) { var g = cityBus(i).gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now); g.linearRampToValueAtTime(i === want ? 0.9 : 0.0001, now + 1.6); }
+    for (var i = 0; i < BIOMES.length; i++) { var g = cityBus(i).gain; g.cancelScheduledValues(now); g.setTargetAtTime(i === want ? 0.9 : 0.0001, now, 0.4); }
     Audio.cityPrev = Audio.cityIdx; Audio.cityPrevUntil = now + 2.2; Audio.cityIdx = want; Audio.cityChanges = (Audio.cityChanges || 0) + 1; Audio.lastCityFade = { to: want, t: now };
   }
   function cNz(t, dur, ftype, f0, f1, q, vol, att) {
@@ -643,14 +644,65 @@
     if (i === 2 || i === 10) [62, 65, 69, 72].forEach(function (n) { cTn(tt, "sine", mtof(n), 0, sd * 1.9, 0.04, 3200, 0.008); cTn(tt, "triangle", mtof(n + 12), 0, sd * 1.2, 0.015, 3600, 0.008); });
     if (E > 0.5 && (i === 0 || i === 6)) [74, 77, 81].forEach(function (n) { cTn(tt, "sawtooth", mtof(n), 0, sd * 1.4, 0.03, 2400, 0.01); });
   }
-  var CITY_PLAY = [playMiami, playLA, playATL, playDC];
+  // ---- Chicago house/footwork, Houston chopped & screwed, Baltimore club, New Orleans bounce
+  function playChi(t, st, sd, I, E) {
+    var bar = Math.floor(st / 16) % 8, i = st % 16, R = [45, 45, 41, 43][bar % 4], ch = [[57, 60, 64, 67], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]][bar % 4];
+    if (i % 4 === 0) cKick(t, 1, 150);
+    if (i % 4 === 2) cHat(t, 0.09, true);
+    if (i === 4 || i === 12) cClap(t, 0.9);
+    if (i % 2 === 1 && E > 0.35) cHat(t, 0.04, false);
+    if (E > 0.65 && (i === 3 || i === 7 || i === 10 || i === 14)) { cKick(t, 0.7, 110); cNz(t, 0.03, "highpass", 6000, 6000, 1, 0.08); }
+    if (i % 4 === 2) cTn(t, "sawtooth", mtof(R), mtof(R) * 0.98, sd * 1.8, 0.2, 520, 0.004);
+    if (i === 0 || i === 3 || i === 6 || i === 10 || i === 13) ch.forEach(function (n, q) { cTn(t, "square", mtof(n + 12), 0, sd * 1.3, 0.03, 2600 + 600 * (q % 2), 0.003); cTn(t, "sine", mtof(n + 24), 0, sd * 1.0, 0.012, 5000, 0.003); });
+    if (i === 8 && bar % 2 === 1) cTn(t, "sine", mtof(81), mtof(76), sd * 4, 0.05, 3000, 0.02, 0, sd * 3);
+  }
+  function playHou(t, st, sd, I, E) {
+    var bar = Math.floor(st / 16) % 8, i = st % 16, R = [38, 38, 36, 41][bar % 4], pad = [[48, 51, 55, 58], [48, 51, 55, 58], [46, 50, 53, 57], [51, 55, 58, 62]][bar % 4], q;
+    if (i === 0 || i === 10) cTn(t, "sine", 95, 40, 0.5, 0.65, 400, 0.004, 3, 0.4);
+    if (i === 8) { cNz(t, 0.35, "bandpass", 900, 500, 0.8, 0.28, 0.005); cTn(t, "triangle", 150, 70, 0.2, 0.2); }
+    if (i % 4 === 2) cNz(t, 0.05, "highpass", 6000, 6000, 1, 0.06);
+    if (E > 0.5 && i >= 13) cHat(t, 0.05, false);
+    if (i === 0 && bar % 2 === 0) pad.forEach(function (n) { cTn(t, "sawtooth", mtof(n), 0, sd * 14, 0.03, 700, 0.35); cTn(t, "sawtooth", mtof(n) * 1.007, 0, sd * 14, 0.025, 650, 0.35); });
+    if (i === 0 || i === 10) cTn(t, "sine", mtof(R), mtof(R) * 0.94, sd * 3, 0.4, 300, 0.01, 0, sd * 2.5);
+    if (i === 6 && bar % 2 === 1) for (q = 0; q < 4; q++) cTn(t + q * sd * 0.25, "square", mtof(72 - q * 2), mtof(70 - q * 2), sd * 0.22, 0.045, 1400, 0.002);
+    if (i === 2 && bar % 2 === 1) { var o = cTn(t, "sine", mtof(70), mtof(68), sd * 7, 0.06, 1600, 0.05, 0, sd * 5); cVib(o, t, sd * 7, 3, 4); }
+  }
+  function playBal(t, st, sd, I, E) {
+    var bar = Math.floor(st / 16) % 8, i = st % 16, R = [43, 43, 46, 41][bar % 4];
+    if (i === 0 || i === 2 || i === 10 || (i === 7 && E > 0.5)) cKick(t, 1, 150);
+    if (i === 4 || i === 12) cClap(t, 1);
+    if (i === 7 || i === 9 || i === 15 || (i === 13 && E > 0.4)) cNz(t, 0.06, "bandpass", 1800, 1800, 1.2, 0.12);
+    if (i % 2 === 0) cHat(t, 0.08, i === 6 || i === 14);
+    if (bar % 4 === 3 && i >= 12) cClap(t, 0.4 + (i - 12) * 0.12);
+    if (i === 3 || i === 11 || (i === 6 && bar % 2 === 1)) { cTn(t, "square", 740, 520, sd * 0.9, 0.07, 2200, 0.002); cNz(t, 0.05, "bandpass", 1500, 1500, 3, 0.1); }
+    if (i === 0 || i === 6 || i === 10) cTn(t, "sine", mtof(R), mtof(R), sd * 2.2, 0.5, 500, 0.004, 4);
+    if (E > 0.45 && (i === 8 || i === 14)) [R + 24, R + 27, R + 31].forEach(function (n) { cTn(t, "sawtooth", mtof(n), 0, sd * 1.2, 0.035, 2400, 0.004); });
+  }
+  function playNola(t, st, sd, I, E) {
+    var bar = Math.floor(st / 16) % 8, i = st % 16, R = [34, 34, 39, 36][bar % 4], ch = [[58, 62, 65], [58, 62, 65], [63, 67, 70], [60, 63, 67]][bar % 4];
+    if (i === 0 || i === 3 || i === 8 || i === 11) cKick(t, 0.95, 140);
+    if (i === 4 || i === 12) { cClap(t, 1); cTn(t, "triangle", 200, 140, 0.07, 0.1); }
+    if (i === 6 || i === 14) cNz(t, 0.05, "bandpass", 2400, 2400, 1.5, 0.12);
+    if (bar % 2 === 1 && i >= 12) cNz(t, 0.045, "bandpass", 1900, 1900, 1.1, 0.1 + 0.02 * (i - 12));
+    cHat(t, i % 2 ? 0.035 : 0.06, false);
+    if (i % 4 === 0 || i === 6 || i === 14) cTn(t, "square", mtof(R + (i === 6 ? 7 : i === 14 ? 5 : 0)), 0, sd * 1.8, 0.14, 700, 0.01);
+    if (i === 0 || i === 3 || i === 6 || i === 8 || i === 10 || i === 13) ch.forEach(function (n) { cTn(t, "sawtooth", mtof(n + 12) * 0.94, mtof(n + 12), sd * (i === 0 ? 2.2 : 1.2), 0.04, 2600, 0.01, 0, 0.05); });
+    if (E > 0.4 && (i === 2 || i === 9)) cTn(t, "square", mtof(ch[2] + 24), mtof(ch[2] + 26), sd * 1.5, 0.04, 3000, 0.01, 0, sd * 0.6);
+  }
+  var CITY_PLAY = [playMiami, playLA, playATL, playDC, playChi, playHou, playBal, playNola];
+  var CITY_STYLE = ["miami dembow", "la g-funk", "atl trap", "dc go-go", "chicago house", "houston chopped-screwed", "baltimore club", "new orleans bounce"];
+  var CITY_T = [0, 0, 0, 0, 124, 66, 130, 100]; // target tempo per city (0 = legacy rule: halve above 135 bpm); new cities pick 1x / 2x / 4x slower to sit nearest it
+  function cityDiv(ci, bpm) {
+    var T = CITY_T[ci]; if (!T) return bpm > 135 ? 2 : 1;
+    var best = 1, bd = 1e9, f, d; for (f = 1; f <= 4; f *= 2) { d = Math.abs(Math.log(bpm / f / T)); if (d < bd) { bd = d; best = f; } } return best;
+  }
   function cityPlay(ci, t, st, sd, I, E) {
-    cD = cityBus(ci); var bpm = 15 / sd; if (bpm > 135) { if (st & 1) return; st = st >> 1; sd *= 2; }
-    Audio.cityNotes = (Audio.cityNotes || 0) + 1; CITY_PLAY[ci](t, st, sd, I, E);
+    cD = cityBus(ci); var f = cityDiv(ci, 15 / sd); if (f > 1) { if (st % f) return; st = st / f; sd *= f; }
+    Audio.cityNotes = (Audio.cityNotes || 0) + 1; if (!Audio.cn) Audio.cn = []; Audio.cn[ci] = (Audio.cn[ci] || 0) + 1; CITY_PLAY[ci](t, st, sd, I, E);
   }
   function cityLayer(t, st, sd, I, E) {
     cityFade(); var cur = Audio.cityIdx, prev = Audio.cityPrev, now = Audio.ctx.currentTime;
-    if (cur >= 0) { cityPlay(cur, t, st, sd, I, E); Audio.lastCity = { idx: cur, st: st }; }
+    if (cur >= 0) { cityPlay(cur, t, st, sd, I, E); Audio.lastCity = { idx: cur, st: st, style: CITY_STYLE[cur] }; }
     if (prev !== undefined && prev >= 0 && prev !== cur && now < Audio.cityPrevUntil) cityPlay(prev, t, st, sd, I, E);
   }
 
@@ -852,8 +904,8 @@
   }
   G.forceTier = function (n) { n = Math.max(1, Math.min(TIERS.length, n | 0)); G.score = Math.max(G.score, TIERS[n - 1].at); };
   G.step = function (dt) { update(dt); };
-  G.forceBiome = function (i, frac) { var L = BIOME_LEN * NB; G.pos = Math.floor(G.pos / L) * L + i * BIOME_LEN + BIOME_LEN * (frac === undefined ? ((i === 0 || i === 3) ? 0.5 : 0.3) : frac); trackBiome(0); };
-  G.forceCity = G.forceBiome; G.spawnPickup = function () { return spawnPickup(true); }; G.RAPID = { T: RAPID_T, MUL: RAPID_MUL, MAX: RAPID_MAX, COST: RAPID_COST }; G.palette = function () { return PC; }; G.palettes = PAL; G.snapPalette = function () { palSnap(bidx(G.pos + 6)); applyHudCss(); }; G.CITIES = ["miami", "la", "atl", "dc"];
+  G.forceBiome = function (i, frac) { var L = BIOME_LEN * NB; G.pos = Math.floor(G.pos / L) * L + Math.max(0, ROT.indexOf(i)) * BIOME_LEN + BIOME_LEN * (frac === undefined ? (BIOMES[i].water ? 0.5 : 0.3) : frac); trackBiome(0); };
+  G.forceCity = G.forceBiome; G.spawnPickup = function () { return spawnPickup(true); }; G.RAPID = { T: RAPID_T, MUL: RAPID_MUL, MAX: RAPID_MAX, COST: RAPID_COST }; G.palette = function () { return PC; }; G.palettes = PAL; G.snapPalette = function () { palSnap(bidx(G.pos + 6)); applyHudCss(); }; G.cityUnlocked = function (i) { return cityUnlocked(i); };
   G.biomeAt = function (z) { return bidx(z); }; G.waterAt = function (z) { return waterAt(z); }; G.BIOME_LEN = BIOME_LEN; G.setDetail = setDetail; G.D = D; G.BIOMES = BIOMES;
   G.TIERS = TIERS;
 
@@ -1048,21 +1100,35 @@
   function playerScreenX() { return W / 2 + G.x * roadHalf(D_PLAYER) + curveOff(D_PLAYER); }
 
   // ================= WORLD: biomes, sky, water, bridge, scenery =================
-  var BIOME_LEN = 700, NB = 4;
+  var BIOME_LEN = 700;
   var BIOMES = [
     { id: "miami", name: "MIAMI \u00b7 OCEAN DRIVE",          top: [16, 6, 54],  mid: [176, 40, 134], bot: [255, 124, 124], g1: [10, 24, 46], g2: [14, 32, 58], haze: [255, 130, 180], stars: 0.6,  cel: { k: "sunS", x: 0.5,  y: 0.9,  r: 1 },    lay: { island: 1, farCity: 0.6, miami: 1 },        lamp: ["#ff5ae0", "#46f0ff"], rail: 0, water: 1, wf: [64, 214, 214], wn: [4, 92, 112], rf: 0.4, ban: "#ff7ad9" },
     { id: "la",    name: "LOS ANGELES \u00b7 WEST COAST",     top: [40, 12, 72], mid: [196, 72, 62],  bot: [255, 168, 72],  g1: [58, 36, 50], g2: [72, 44, 56], haze: [255, 150, 80],  stars: 0.12, cel: { k: "sunD", x: 0.36, y: 0.9,  r: 1.25 }, lay: { laHills: 1, farCity: 0.5, laDown: 1 },    lamp: ["#ffcf80", "#ffcf80"], rail: 1, water: 0, wf: [60, 120, 160], wn: [4, 14, 34], ban: "#ffb060" },
     { id: "atl",   name: "ATLANTA \u00b7 PEACH CITY",         top: [30, 18, 62], mid: [204, 104, 112], bot: [255, 190, 132], g1: [90, 40, 36], g2: [106, 48, 40], haze: [255, 176, 140], stars: 0.3,  cel: { k: "sunH", x: 0.7,  y: 0.8,  r: 0.9 },  lay: { farCity: 0.4, atl: 1, atlTrees: 1 },      lamp: ["#ffd9a0", "#ffd9a0"], rail: 1, water: 0, wf: [60, 120, 160], wn: [4, 14, 34], ban: "#ffb890" },
-    { id: "dc",    name: "WASHINGTON DC \u00b7 THE MALL",     top: [6, 12, 46],  mid: [64, 72, 142],  bot: [236, 152, 184], g1: [14, 40, 36], g2: [18, 48, 42], haze: [255, 184, 214], stars: 0.7,  cel: { k: "moon", x: 0.76, y: 0.5,  r: 0.62 }, lay: { dc: 1, dcTrees: 1 },                       lamp: ["#ffe6a0", "#ffe6a0"], rail: 0, water: 1, wf: [92, 126, 168], wn: [4, 12, 36], rf: 0.55, ban: "#ffc0e0" }
+    { id: "dc",    name: "WASHINGTON DC \u00b7 THE MALL",     top: [6, 12, 46],  mid: [64, 72, 142],  bot: [236, 152, 184], g1: [14, 40, 36], g2: [18, 48, 42], haze: [255, 184, 214], stars: 0.7,  cel: { k: "moon", x: 0.76, y: 0.5,  r: 0.62 }, lay: { dc: 1, dcTrees: 1 },                       lamp: ["#ffe6a0", "#ffe6a0"], rail: 0, water: 1, wf: [92, 126, 168], wn: [4, 12, 36], rf: 0.55, ban: "#ffc0e0" },
+    { id: "chicago",   name: "CHICAGO \u00b7 THE LOOP",         tier: 0, cel: { k: "moon", x: 0.22, y: 0.5, r: 0.7 },  lay: { farCity: 0.5, chiSky: 1, chiL: 1 },       rail: 0, water: 1, rf: 0.5,  bridge: "CHICAGO RIVER BRIDGE" },
+    { id: "houston",   name: "HOUSTON \u00b7 SPACE CITY",       tier: 0, cel: { k: "sunD", x: 0.6, y: 0.88, r: 1.1 }, lay: { houRef: 1, houDown: 1, farCity: 0.3 },    rail: 1, water: 0, rf: 0.5,  bridge: "SHIP CHANNEL BRIDGE" },
+    { id: "baltimore", name: "BALTIMORE \u00b7 INNER HARBOR",   tier: 0, cel: { k: "sunH", x: 0.3, y: 0.85, r: 0.95 }, lay: { balHarbor: 1, balRow: 1, farCity: 0.3 },  rail: 0, water: 1, rf: 0.5,  bridge: "HARBOR BRIDGE" },
+    { id: "neworleans", name: "NEW ORLEANS \u00b7 THE QUARTER", tier: 0, cel: { k: "sunN", x: 0.5, y: 0.9, r: 1.05 }, lay: { nolaDome: 1, nolaQ: 1 },               rail: 1, water: 1, rf: 0.45, bridge: "MISSISSIPPI BRIDGE" }
   ];
+  BIOMES[0].bridge = "CAUSEWAY BRIDGE"; BIOMES[1].bridge = "CAUSEWAY BRIDGE"; BIOMES[2].bridge = "CAUSEWAY BRIDGE"; BIOMES[3].bridge = "POTOMAC BRIDGE";
+  BIOMES.forEach(function (b) { if (b.tier === undefined) b.tier = 0; });
+  // City tiers: every city is unlocked for testing. To tier them later, give BIOMES[i].tier a value and lower CITY_TIER_UNLOCKED.
+  var CITY_TIER_UNLOCKED = 99;
+  function cityUnlocked(i) { return BIOMES[i].tier <= CITY_TIER_UNLOCKED; }
+  var ROT = [], NB = 1;
+  function rebuildRot() { ROT = []; for (var i = 0; i < BIOMES.length; i++) if (cityUnlocked(i)) ROT.push(i); if (!ROT.length) ROT.push(0); NB = ROT.length; }
+  rebuildRot();
+  function slotAt(z) { return ((Math.floor(z / BIOME_LEN) % NB) + NB) % NB; }
+  function cityPos(i) { var s = ROT.indexOf(i); return (s < 0 ? 0 : s) * BIOME_LEN; }
   var WATER_FAR = [52, 128, 170], WATER_NEAR = [3, 12, 32];
   function hsh(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
   function sstep(t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
-  function bidx(z) { return ((Math.floor(z / BIOME_LEN) % NB) + NB) % NB; }
+  function bidx(z) { return ROT[slotAt(z)]; }
   var BM = { a: 0, b: 0, t: 1 };
   function bmix(z) {
     var i = bidx(z), ph = z - Math.floor(z / BIOME_LEN) * BIOME_LEN;
-    BM.b = i; BM.a = (i + NB - 1) % NB; BM.t = ph < 70 ? sstep(ph / 70) : 1; return BM;
+    BM.b = i; BM.a = ROT[(slotAt(z) + NB - 1) % NB]; BM.t = ph < 70 ? sstep(ph / 70) : 1; return BM;
   }
   function waterAt(z) {
     var bi = bidx(z); if (!BIOMES[bi].water) return 0;
@@ -1105,7 +1171,35 @@
       rd1: [24, 28, 46], rd2: [30, 34, 54], e1: [236, 240, 255], e2: [120, 170, 255], lane: [170, 205, 255], dash: [255, 255, 255],
       deck: [60, 70, 110], para: [120, 135, 185], rail: [220, 232, 255], wf: [96, 124, 164], wn: [10, 22, 52],
       lamp: [[255, 196, 222], [214, 228, 255]], st: [255, 255, 255], stL: [190, 215, 255], stR: [255, 255, 255], hud: [176, 208, 255], hud2: [255, 176, 214], ban: [255, 192, 224],
-      tint: { dc: [235, 238, 255], dcTrees: [255, 190, 220] } }
+      tint: { dc: [235, 238, 255], dcTrees: [255, 190, 220] } },
+    { // Chicago: blue-hour steel and glass, gold window light, lake blue, white-blue and gold streaks
+      top: [8, 22, 62], mid: [34, 96, 150], bot: [255, 168, 104], haze: [255, 190, 150], cloud: [255, 200, 170], stars: 0.5,
+      g1: [26, 38, 58], g2: [32, 46, 70], grid: [120, 190, 255],
+      rd1: [30, 34, 44], rd2: [36, 40, 52], e1: [255, 196, 90], e2: [90, 170, 255], lane: [230, 214, 170], dash: [255, 236, 190],
+      deck: [58, 70, 92], para: [110, 130, 170], rail: [200, 220, 255], wf: [70, 150, 190], wn: [8, 30, 58],
+      lamp: [[255, 200, 110], [150, 205, 255]], st: [235, 245, 255], stL: [150, 205, 255], stR: [255, 200, 110], hud: [120, 196, 255], hud2: [255, 196, 96], ban: [160, 210, 255],
+      tint: { farCity: [150, 185, 235], chiSky: [235, 240, 255], chiL: [255, 235, 210] } },
+    { // Houston: hazy golden-green sunset, concrete grey freeway, refinery orange, NASA teal
+      top: [24, 60, 80], mid: [150, 148, 104], bot: [255, 204, 116], haze: [255, 214, 140], cloud: [255, 226, 170], stars: 0.1,
+      g1: [66, 64, 48], g2: [78, 74, 54], grid: [255, 190, 90],
+      rd1: [58, 58, 56], rd2: [64, 64, 60], e1: [255, 150, 50], e2: [245, 240, 220], lane: [255, 226, 170], dash: [255, 246, 220],
+      deck: [96, 92, 84], para: [150, 144, 126], rail: [226, 220, 200], wf: [120, 140, 120], wn: [20, 30, 30],
+      lamp: [[255, 196, 110], [255, 238, 200]], st: [255, 236, 200], stL: [255, 170, 70], stR: [255, 244, 220], hud: [120, 230, 200], hud2: [255, 160, 70], ban: [150, 240, 210],
+      tint: { farCity: [210, 205, 160], houRef: [255, 225, 190], houDown: [225, 235, 230] } },
+    { // Baltimore: slate harbor twilight, brick red, white and red streaks
+      top: [30, 36, 64], mid: [86, 100, 140], bot: [214, 148, 140], haze: [226, 168, 160], cloud: [222, 176, 176], stars: 0.35,
+      g1: [66, 38, 38], g2: [80, 46, 42], grid: [220, 120, 130],
+      rd1: [38, 38, 48], rd2: [44, 44, 56], e1: [226, 60, 64], e2: [240, 236, 240], lane: [240, 200, 200], dash: [255, 240, 240],
+      deck: [78, 70, 86], para: [150, 110, 120], rail: [230, 210, 214], wf: [100, 126, 160], wn: [14, 26, 48],
+      lamp: [[255, 190, 130], [255, 150, 150]], st: [255, 225, 225], stL: [240, 90, 100], stR: [245, 240, 250], hud: [255, 130, 130], hud2: [190, 200, 255], ban: [255, 170, 170],
+      tint: { farCity: [200, 160, 170], balHarbor: [235, 225, 240], balRow: [255, 220, 215] } },
+    { // New Orleans: Mardi Gras purple, gold and green twilight, gas-lamp gold, muddy Mississippi
+      top: [40, 8, 72], mid: [136, 46, 128], bot: [255, 184, 58], haze: [255, 190, 120], cloud: [230, 150, 200], stars: 0.45,
+      g1: [36, 58, 38], g2: [44, 70, 44], grid: [200, 120, 255],
+      rd1: [40, 34, 48], rd2: [46, 40, 56], e1: [170, 80, 230], e2: [255, 206, 60], lane: [255, 214, 110], dash: [255, 236, 170],
+      deck: [70, 52, 86], para: [130, 100, 160], rail: [180, 255, 170], wf: [140, 118, 66], wn: [32, 26, 18],
+      lamp: [[255, 210, 90], [110, 255, 150]], st: [255, 236, 180], stL: [190, 110, 255], stR: [255, 206, 60], hud: [190, 120, 255], hud2: [255, 206, 60], ban: [220, 150, 255],
+      tint: { farCity: [210, 150, 230], nolaDome: [245, 230, 255], nolaQ: [255, 235, 235] } }
   ];
   var PKEYS = ["top", "mid", "bot", "haze", "cloud", "g1", "g2", "grid", "rd1", "rd2", "e1", "e2", "lane", "dash", "deck", "para", "rail", "wf", "wn", "st", "stL", "stR", "hud", "hud2", "ban"];
   var PC = { lamp: [[0, 0, 0], [0, 0, 0]], tint: {} }, palFrom = null, palTo = 0, palU = 1, palSeen = -1, palPos = null, LAYT = {}, tintCv = null, tintCx = null, hudCssKey = "";
@@ -1171,6 +1265,7 @@
     SPR.moon = sprite(sr * 0.62, function (g, c, r) { var gl = g.createRadialGradient(c, c, r * 0.8, c, c, r + pad); gl.addColorStop(0, "rgba(190,225,255,.5)"); gl.addColorStop(1, "rgba(190,225,255,0)"); g.fillStyle = gl; g.fillRect(0, 0, c * 2, c * 2); g.fillStyle = "#eaf4ff"; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); g.fillStyle = "rgba(120,150,190,.35)"; [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.17], [-0.05, 0.4, 0.12], [0.35, -0.38, 0.1]].forEach(function (q) { g.beginPath(); g.arc(c + q[0] * r, c + q[1] * r, q[2] * r, 0, 7); g.fill(); }); });
     SPR.sunD = sprite(sr * 1.25, function (g, c, r) { var gl = g.createRadialGradient(c, c, r * 0.6, c, c, r + pad); gl.addColorStop(0, "rgba(255,170,60,.65)"); gl.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = gl; g.fillRect(0, 0, c * 2, c * 2); var gr = g.createLinearGradient(0, c - r, 0, c + r); gr.addColorStop(0, "#fff2a0"); gr.addColorStop(1, "#ff8a2a"); g.fillStyle = gr; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); });
     SPR.sunH = sprite(sr * 0.9, function (g, c, r) { var gl = g.createRadialGradient(c, c, r * 0.7, c, c, r + pad); gl.addColorStop(0, "rgba(255,190,140,.6)"); gl.addColorStop(1, "rgba(255,140,100,0)"); g.fillStyle = gl; g.fillRect(0, 0, c * 2, c * 2); var gr = g.createLinearGradient(0, c - r, 0, c + r); gr.addColorStop(0, "#fff0d0"); gr.addColorStop(1, "#ff9a60"); g.fillStyle = gr; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); });
+    SPR.sunN = sprite(sr * 1.0, function (g, c, r) { var gl = g.createRadialGradient(c, c, r * 0.6, c, c, r + pad); gl.addColorStop(0, "rgba(255,170,230,.55)"); gl.addColorStop(1, "rgba(255,170,230,0)"); g.fillStyle = gl; g.fillRect(0, 0, c * 2, c * 2); var gr = g.createLinearGradient(0, c - r, 0, c + r); gr.addColorStop(0, "#ffe9a0"); gr.addColorStop(1, "#ff7ac8"); g.fillStyle = gr; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); });
     function layer(name, fn) { curL = name; L = mkCanvas(Wl, HY); fn(L.x, Wl, HY); LAY[name] = L.c; }
     beacons = [];
     layer("farCity", function (g, w, h) { var xx = 0; while (xx < w) { var bw = rnd() * 26 + 14, bh = rnd() * h * 0.16 + h * 0.05; g.fillStyle = "#1c1254"; g.fillRect(xx, h - bh, bw, bh); g.fillStyle = "rgba(120,90,255,.5)"; g.fillRect(xx, h - bh, bw, 1); g.fillStyle = "rgba(190,170,255,.35)"; for (var wy = h - bh + 4; wy < h - 3; wy += 7) for (var wx = xx + 3; wx < xx + bw - 3; wx += 6) if (rnd() > 0.78) g.fillRect(wx, wy, 1.5, 2); xx += bw + rnd() * 4; } });
@@ -1243,6 +1338,143 @@
         g.fillStyle = "#a8a0cc"; g.fillRect(tx, ty, tw2, th); g.beginPath(); g.moveTo(tx - 3, ty); g.lineTo(tx + tw2 / 2, ty - 8); g.lineTo(tx + tw2 + 3, ty); g.fill(); g.fillStyle = "rgba(70,50,120,.5)"; for (var c2 = 0; c2 < 8; c2++) g.fillRect(tx + 3 + c2 * (tw2 - 6) / 7, ty + 1, 1.2, th - 1); }
     });
     layer("dcTrees", function (g, w, h) { var cols = ["#ff9ec8", "#ffc4dc", "#e07aaa", "#0f2a24", "#16392d"]; g.fillStyle = "#0e2620"; g.fillRect(0, h - h * 0.025, w, h * 0.025); for (var x = 0; x < w; x += 5) { var r = 5 + rnd() * 6; g.fillStyle = cols[(rnd() * 5) | 0]; g.beginPath(); g.arc(x, h - h * 0.025 - rnd() * h * 0.015, r, 0, 7); g.fill(); } });
+
+    // ---- Chicago: Willis-style bundled-tube tower, Hancock-style tapered X-braced tower, steel-blue towers with warm windows
+    layer("chiSky", function (g, w, h) {
+      var cx0 = w * 0.5, i, k = 0;
+      for (i = 0; i < 40; i++) { var lx = rnd() * w, lw = 12 + rnd() * 22, lh = h * (0.03 + rnd() * 0.09); g.fillStyle = "#16233f"; g.fillRect(lx, h - lh, lw, lh); g.fillStyle = "rgba(160,205,255,.4)"; g.fillRect(lx, h - lh, lw, 1); windows(g, lx, h - lh, lw, lh, "rgba(255,214,130,.6)", 0.4, 6, 7); }
+      [[-170, 26, 0.22], [-136, 22, 0.3], [-100, 30, 0.2], [96, 24, 0.27], [130, 28, 0.2], [166, 22, 0.32], [200, 26, 0.18]].forEach(function (t) { lit(g, cx0 + t[0], h - h * t[2], t[1], h * t[2], "#13213d", "rgba(170,215,255,.75)", "rgba(255,214,130,.7)", 0.5); });
+      var wx = cx0 - 60, ww = 36, wh = h * 0.5, hs = [0.74, 1.0, 0.6], tw = ww / 3, c;
+      g.fillStyle = "#0f1a33"; g.fillRect(wx, h - wh * 0.45, ww, wh * 0.45);
+      for (c = 0; c < 3; c++) { var ch = wh * hs[c]; g.fillStyle = "#0f1a33"; g.fillRect(wx + c * tw, h - ch, tw, ch); g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(wx + c * tw, h - ch, 1, ch); g.fillStyle = "rgba(170,210,255,.45)"; g.fillRect(wx + c * tw, h - ch, tw, 1.2); }
+      g.fillStyle = "rgba(0,0,0,.5)"; [0.3, 0.55, 0.78].forEach(function (f) { g.fillRect(wx, h - wh * f - 3, ww, 3); });
+      windows(g, wx, h - wh, ww, wh, "rgba(255,220,140,.5)", 0.3, 5, 7);
+      g.fillStyle = "#cfe2ff"; g.fillRect(wx + tw + tw * 0.2, h - wh - h * 0.09, 1, h * 0.09); g.fillRect(wx + tw + tw * 0.75, h - wh - h * 0.09, 1, h * 0.09);
+      beacons.push({ x: wx + tw * 1.25, y: h - wh - h * 0.09, ph: k++, L: curL }); beacons.push({ x: wx + tw * 1.75, y: h - wh - h * 0.09, ph: k++, L: curL });
+      var hx = cx0 + 36, hw0 = 30, hw1 = 20, hh = h * 0.44, hy = h - hh;
+      g.fillStyle = "#0e1a35"; g.beginPath(); g.moveTo(hx, h); g.lineTo(hx + (hw0 - hw1) / 2, hy); g.lineTo(hx + (hw0 + hw1) / 2, hy); g.lineTo(hx + hw0, h); g.fill();
+      g.strokeStyle = "rgba(190,225,255,.55)"; g.lineWidth = 1;
+      for (i = 0; i < 5; i++) { var y0 = h - hh * (i / 5), y1 = h - hh * ((i + 1) / 5), fx0 = (hw0 - hw1) / 2 * (i / 5), fx1 = (hw0 - hw1) / 2 * ((i + 1) / 5); g.beginPath(); g.moveTo(hx + fx0, y0); g.lineTo(hx + hw0 - fx1, y1); g.moveTo(hx + hw0 - fx0, y0); g.lineTo(hx + fx1, y1); g.stroke(); }
+      g.fillStyle = "#cfe2ff"; g.fillRect(hx + hw0 / 2 - 5, hy - h * 0.07, 1, h * 0.07); g.fillRect(hx + hw0 / 2 + 4, hy - h * 0.07, 1, h * 0.07);
+      beacons.push({ x: hx + hw0 / 2 - 4.5, y: hy - h * 0.07, ph: k++, L: curL });
+    });
+    // ---- Chicago: elevated L trestle with a train, plus a lakefront Ferris wheel
+    layer("chiL", function (g, w, h) {
+      var ty = h - h * 0.085, x, i;
+      g.fillStyle = "#101a30"; g.fillRect(0, ty, w, 3.2); g.fillStyle = "rgba(255,190,100,.6)"; g.fillRect(0, ty, w, 1);
+      for (x = 0; x < w; x += 22) { g.fillStyle = "#101a30"; g.fillRect(x, ty, 2.2, h - ty); }
+      g.strokeStyle = "rgba(16,26,48,.9)"; g.lineWidth = 1; for (x = 0; x < w; x += 22) { g.beginPath(); g.moveTo(x, ty + 3); g.lineTo(x + 22, h); g.moveTo(x + 22, ty + 3); g.lineTo(x, h); g.stroke(); }
+      for (i = 0; i < 2; i++) { var tx = w * (0.14 + i * 0.42) + rnd() * 80; g.fillStyle = "#2a3350"; g.fillRect(tx, ty - 9, 78, 9); g.fillStyle = "rgba(255,170,70,.9)"; g.fillRect(tx, ty - 9, 78, 1.5); for (var q = 0; q < 12; q++) { g.fillStyle = "rgba(255,226,150,.9)"; g.fillRect(tx + 3 + q * 6.3, ty - 7, 4, 3); } }
+      var fx = w * 0.84, fr = h * 0.13, fy = h - fr - 4; g.strokeStyle = "rgba(255,200,110,.8)"; g.lineWidth = 1.2; g.beginPath(); g.arc(fx, fy, fr, 0, 7); g.stroke(); g.beginPath(); g.arc(fx, fy, fr * 0.6, 0, 7); g.stroke();
+      for (i = 0; i < 12; i++) { var a = i * Math.PI / 6; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr); g.stroke(); g.fillStyle = i % 2 ? "#ff6ad0" : "#6ad0ff"; g.fillRect(fx + Math.cos(a) * fr - 1.5, fy + Math.sin(a) * fr - 1.5, 3, 3); }
+      g.beginPath(); g.moveTo(fx - fr * 0.5, h); g.lineTo(fx, fy); g.lineTo(fx + fr * 0.5, h); g.stroke();
+    });
+    // ---- Houston: refinery tanks, columns, flares, a Saturn-V style rocket on its gantry, mission-control dome
+    layer("houRef", function (g, w, h) {
+      var i, x, k = 0;
+      for (x = 0; x < w; x += 26 + rnd() * 30) { var tw = 18 + rnd() * 20, th = h * (0.03 + rnd() * 0.04); g.fillStyle = "#2a2f3c"; g.fillRect(x, h - th, tw, th); g.fillStyle = "rgba(200,215,235,.35)"; g.fillRect(x + tw * 0.18, h - th, tw * 0.14, th); g.fillStyle = "#3a4050"; g.beginPath(); g.ellipse(x + tw / 2, h - th, tw / 2, 2, 0, 0, 7); g.fill(); }
+      g.fillStyle = "#222836"; g.fillRect(0, h - h * 0.045, w, 2.4);
+      for (i = 0; i < 9; i++) { var px = (i + 0.4 + rnd() * 0.4) * w / 9, ph = h * (0.16 + rnd() * 0.18), pw = 5 + rnd() * 5; g.fillStyle = "#2c3240"; g.fillRect(px, h - ph, pw, ph); g.fillStyle = "rgba(220,230,250,.3)"; for (var r2 = h - ph + 5; r2 < h - 4; r2 += 9) g.fillRect(px - 1.5, r2, pw + 3, 1.5); g.fillStyle = "rgba(255,230,160,.9)"; for (var l2 = 0; l2 < 5; l2++) g.fillRect(px + pw * 0.4, h - ph + 3 + l2 * (ph / 5.5), 1.4, 1.4); g.fillStyle = "#ff3a3a"; g.fillRect(px + pw / 2 - 0.8, h - ph - 3, 1.6, 1.6); if (i % 3 === 0) beacons.push({ x: px + pw / 2, y: h - ph - 2, ph: k++, L: curL }); }
+      [0.38, 0.9].forEach(function (f) { var fx = w * f, fh = h * 0.36; g.fillStyle = "#2c3240"; g.fillRect(fx - 1, h - fh, 2, fh); var gl = g.createRadialGradient(fx, h - fh - 5, 1, fx, h - fh - 5, 16); gl.addColorStop(0, "rgba(255,220,120,.95)"); gl.addColorStop(0.4, "rgba(255,140,40,.55)"); gl.addColorStop(1, "rgba(255,90,20,0)"); g.fillStyle = gl; g.fillRect(fx - 18, h - fh - 24, 36, 38); g.fillStyle = "#ffb040"; g.beginPath(); g.moveTo(fx - 2.5, h - fh); g.quadraticCurveTo(fx - 3, h - fh - 8, fx, h - fh - 13); g.quadraticCurveTo(fx + 3, h - fh - 8, fx + 2.5, h - fh); g.fill(); });
+      var rx = w * 0.2, rh = h * 0.5, rw = 7;
+      g.strokeStyle = "#1a1f2c"; g.lineWidth = 1; g.strokeRect(rx + rw + 3, h - rh * 0.95, 6, rh * 0.95); for (i = 0; i < 6; i++) { var gy = h - rh * 0.95 + i * rh * 0.16; g.beginPath(); g.moveTo(rx + rw + 3, gy); g.lineTo(rx + rw + 9, gy + rh * 0.16); g.stroke(); }
+      g.fillStyle = "#e8edf6"; g.fillRect(rx, h - rh, rw, rh); g.fillStyle = "#101418"; g.fillRect(rx, h - rh + rh * 0.12, rw, 2.4); g.fillRect(rx, h - rh + rh * 0.3, rw, 3); g.fillRect(rx, h - rh + rh * 0.52, rw, 2.4);
+      g.fillStyle = "#e8edf6"; g.beginPath(); g.moveTo(rx, h - rh); g.lineTo(rx + rw / 2, h - rh - 11); g.lineTo(rx + rw, h - rh); g.fill();
+      g.beginPath(); g.moveTo(rx, h - rh * 0.22); g.lineTo(rx - 5, h - 2); g.lineTo(rx, h - 2); g.fill(); g.beginPath(); g.moveTo(rx + rw, h - rh * 0.22); g.lineTo(rx + rw + 5, h - 2); g.lineTo(rx + rw, h - 2); g.fill();
+      beacons.push({ x: rx + rw / 2, y: h - rh - 10, ph: k++, L: curL });
+      var dx = w * 0.3; g.fillStyle = "#dfe6f0"; g.beginPath(); g.arc(dx, h - 6, 13, Math.PI, 0); g.fill(); g.fillRect(dx - 20, h - 6, 40, 6); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(dx - 20, h - 3, 40, 3); g.fillStyle = "rgba(120,220,255,.8)"; for (i = 0; i < 6; i++) g.fillRect(dx - 17 + i * 6, h - 5, 3, 2);
+    });
+    // ---- Houston: glass downtown with angular crowns, gables and stepped tops
+    layer("houDown", function (g, w, h) {
+      var cx0 = w * 0.55, i, k = 0, tws = [[-130, 24, 0.24, 0], [-100, 26, 0.34, 1], [-68, 22, 0.2, 2], [-40, 30, 0.44, 3], [-4, 26, 0.3, 1], [26, 24, 0.38, 4], [54, 30, 0.26, 0], [88, 22, 0.33, 2], [116, 28, 0.2, 3]];
+      for (i = 0; i < 36; i++) { var lx = rnd() * w, lw = 12 + rnd() * 20, lh = h * (0.03 + rnd() * 0.07); g.fillStyle = "#1a2a36"; g.fillRect(lx, h - lh, lw, lh); g.fillStyle = "rgba(170,225,255,.35)"; g.fillRect(lx, h - lh, lw, 1); windows(g, lx, h - lh, lw, lh, "rgba(255,240,190,.5)", 0.35, 6, 7); }
+      tws.forEach(function (t, n) {
+        var x = cx0 + t[0], bw = t[1], bh = h * t[2], y = h - bh;
+        g.fillStyle = "#1a2c3c"; g.fillRect(x, y, bw, bh);
+        var gr = g.createLinearGradient(x, 0, x + bw, 0); gr.addColorStop(0, "rgba(160,220,255,.35)"); gr.addColorStop(0.5, "rgba(160,220,255,.05)"); gr.addColorStop(1, "rgba(0,0,0,.25)"); g.fillStyle = gr; g.fillRect(x, y, bw, bh);
+        g.fillStyle = "rgba(190,235,255,.6)"; g.fillRect(x, y, bw, 1.2); windows(g, x, y, bw, bh, "rgba(255,240,190,.55)", 0.4, 5, 6);
+        g.fillStyle = "#1a2c3c";
+        if (t[3] === 1) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw / 2, y - 12); g.lineTo(x + bw, y); g.fill(); }
+        else if (t[3] === 2) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw, y - 14); g.lineTo(x + bw, y); g.fill(); }
+        else if (t[3] === 3) { g.fillRect(x + 3, y - 5, bw - 6, 5); g.fillRect(x + 6, y - 10, bw - 12, 5); }
+        else if (t[3] === 4) { g.fillRect(x + bw / 2 - 0.7, y - 18, 1.4, 18); beacons.push({ x: x + bw / 2, y: y - 18, ph: k++, L: curL }); }
+        if (n === 3) beacons.push({ x: x + bw / 2, y: y - 10, ph: k++, L: curL });
+      });
+    });
+    // ---- Baltimore: harbor towers, a Domino-Sugar style neon sign on a factory (abstract blocks), a tall ship, port cranes
+    layer("balHarbor", function (g, w, h) {
+      var cx0 = w * 0.48, i, k = 0;
+      for (i = 0; i < 30; i++) { var lx = rnd() * w, lw = 12 + rnd() * 20, lh = h * (0.03 + rnd() * 0.06); g.fillStyle = "#241a34"; g.fillRect(lx, h - lh, lw, lh); g.fillStyle = "rgba(255,190,190,.3)"; g.fillRect(lx, h - lh, lw, 1); windows(g, lx, h - lh, lw, lh, "rgba(255,210,170,.5)", 0.35, 6, 7); }
+      [[-70, 26, 0.36, 0], [-34, 22, 0.26, 1], [-104, 20, 0.22, 1], [60, 24, 0.3, 2], [96, 22, 0.2, 1]].forEach(function (t) {
+        var x = cx0 + t[0], bw = t[1], bh = h * t[2], y = h - bh; g.fillStyle = "#1f1830"; g.fillRect(x, y, bw, bh); g.fillStyle = "rgba(255,200,200,.5)"; g.fillRect(x, y, bw, 1.3); windows(g, x, y, bw, bh, "rgba(255,214,160,.6)", 0.4, 6, 7);
+        if (t[3] === 0) { g.fillStyle = "#1f1830"; g.fillRect(x + 4, y - 8, bw - 8, 8); g.fillStyle = "rgba(255,230,200,.3)"; g.fillRect(x + 4, y - 8, bw - 8, 1); beacons.push({ x: x + bw / 2, y: y - 8, ph: k++, L: curL }); }
+        else if (t[3] === 2) { g.fillStyle = "#1f1830"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + bw / 2, y - 16); g.lineTo(x + bw, y); g.fill(); }
+      });
+      var fx = w * 0.76, fw = 74, fh = h * 0.13;
+      g.fillStyle = "#3a2024"; g.fillRect(fx, h - fh, fw, fh); g.fillStyle = "rgba(255,200,170,.4)"; g.fillRect(fx, h - fh, fw, 1.4); windows(g, fx, h - fh, fw, fh, "rgba(255,206,140,.8)", 0.55, 6, 6);
+      g.fillStyle = "#2c181c"; g.fillRect(fx + fw + 3, h - fh * 1.6, 5, fh * 1.6); g.fillRect(fx + fw + 11, h - fh * 1.4, 5, fh * 1.4);
+      var sy = h - fh - 22; g.fillStyle = "#1a0c10"; g.fillRect(fx + 8, sy + 16, 2, 22); g.fillRect(fx + fw - 12, sy + 16, 2, 22);
+      g.fillStyle = "rgba(20,8,12,.95)"; g.fillRect(fx + 2, sy, fw - 4, 18); g.strokeStyle = "#ffb040"; g.lineWidth = 1.4; g.strokeRect(fx + 3, sy + 1, fw - 6, 16);
+      g.fillStyle = "#ff4a4a"; for (i = 0; i < 6; i++) g.fillRect(fx + 8 + i * 6.2, sy + 5, 4, 8); g.fillStyle = "#ffe08a"; for (i = 0; i < 5; i++) g.fillRect(fx + 8 + 38 + i * 4, sy + 5, 2.6, 8);
+      g.fillStyle = "#ffb040"; g.fillRect(fx + 4, sy + 7, 3, 3); g.fillRect(fx + fw - 8, sy + 7, 3, 3);
+      beacons.push({ x: fx + fw / 2, y: sy - 1, ph: k++, L: curL });
+      var sx = w * 0.18, sh = h * 0.07; g.fillStyle = "#1a1224"; g.beginPath(); g.moveTo(sx - 36, h - sh); g.lineTo(sx + 40, h - sh); g.lineTo(sx + 30, h - 1); g.lineTo(sx - 28, h - 1); g.fill();
+      g.strokeStyle = "#1a1224"; g.lineWidth = 1.4; [-18, 2, 20].forEach(function (mx) { g.beginPath(); g.moveTo(sx + mx, h - sh); g.lineTo(sx + mx, h - sh - h * 0.3); g.stroke(); });
+      g.fillStyle = "rgba(240,228,228,.8)"; [[-18, 0.26], [2, 0.3], [20, 0.24]].forEach(function (m) { var mh = h * m[1]; g.beginPath(); g.moveTo(sx + m[0] + 1, h - sh - mh); g.lineTo(sx + m[0] + 14, h - sh - 4); g.lineTo(sx + m[0] + 1, h - sh - 4); g.fill(); g.beginPath(); g.moveTo(sx + m[0] - 1, h - sh - mh * 0.9); g.lineTo(sx + m[0] - 13, h - sh - 4); g.lineTo(sx + m[0] - 1, h - sh - 4); g.fill(); });
+      [0.62, 0.94].forEach(function (f) { var kx = w * f, kh = h * 0.2; g.strokeStyle = "#241a34"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(kx, h); g.lineTo(kx, h - kh); g.moveTo(kx + 8, h); g.lineTo(kx + 8, h - kh); g.moveTo(kx - 14, h - kh); g.lineTo(kx + 28, h - kh); g.stroke(); g.fillStyle = "#ff5a4a"; g.fillRect(kx - 15, h - kh - 1, 2, 2); });
+    });
+    // ---- Baltimore: brick rowhouses with cornices, white marble steps and chimneys
+    layer("balRow", function (g, w, h) {
+      var x = 0, cols = ["#3a1c22", "#46242a", "#33202c", "#4a2a2a"];
+      while (x < w) {
+        var rw = 16 + rnd() * 6, rh = h * (0.065 + rnd() * 0.035);
+        g.fillStyle = cols[(rnd() * 4) | 0]; g.fillRect(x, h - rh, rw, rh); g.fillStyle = "rgba(255,200,170,.5)"; g.fillRect(x - 0.5, h - rh, rw + 1, 1.6);
+        windows(g, x, h - rh, rw, rh, "rgba(255,214,150,.75)", 0.55, 7, 6);
+        if (rnd() < 0.35) { g.fillStyle = cols[0]; g.fillRect(x + rw * 0.55, h - rh - 4, 3, 4); }
+        g.fillStyle = "rgba(235,228,230,.7)"; g.fillRect(x + 2, h - 2, rw - 6, 2);
+        x += rw + 0.6;
+      }
+    });
+    // ---- New Orleans: the Superdome, downtown towers, a paddle-wheel steamboat
+    layer("nolaDome", function (g, w, h) {
+      var i, k = 0, dx = w * 0.42, dw = 130, dh = h * 0.11, dbase = h * 0.04;
+      for (i = 0; i < 26; i++) { var lx = rnd() * w, lw = 12 + rnd() * 18, lh = h * (0.03 + rnd() * 0.05); g.fillStyle = "#24163a"; g.fillRect(lx, h - lh, lw, lh); g.fillStyle = "rgba(255,200,255,.3)"; g.fillRect(lx, h - lh, lw, 1); windows(g, lx, h - lh, lw, lh, "rgba(255,226,150,.5)", 0.35, 6, 7); }
+      [[-150, 24, 0.34, 0], [-120, 20, 0.22, 1], [112, 22, 0.28, 1], [140, 26, 0.4, 2]].forEach(function (t) {
+        var x = dx + t[0], bw = t[1], bh = h * t[2], y = h - bh; g.fillStyle = "#1e1236"; g.fillRect(x, y, bw, bh); g.fillStyle = "rgba(255,210,255,.5)"; g.fillRect(x, y, bw, 1.3); windows(g, x, y, bw, bh, "rgba(255,226,150,.6)", 0.4, 6, 7);
+        if (t[3] === 2) { g.fillStyle = "rgba(255,255,255,.12)"; for (var s = 3; s < bw - 2; s += 4) g.fillRect(x + s, y, 1, bh); beacons.push({ x: x + bw / 2, y: y - 1, ph: k++, L: curL }); }
+        if (t[3] === 0) { g.fillStyle = "#1e1236"; g.fillRect(x + 5, y - 7, bw - 10, 7); g.fillStyle = "rgba(255,210,255,.4)"; g.fillRect(x + 5, y - 7, bw - 10, 1); }
+      });
+      g.fillStyle = "#1c1030"; g.beginPath(); g.ellipse(dx, h - dbase, dw / 2, dh, 0, Math.PI, 0); g.fill(); g.fillRect(dx - dw / 2, h - dbase, dw, dbase);
+      g.strokeStyle = "rgba(255,230,160,.7)"; g.lineWidth = 1.2; g.beginPath(); g.ellipse(dx, h - dbase, dw / 2, dh, 0, Math.PI, 0); g.stroke();
+      g.strokeStyle = "rgba(200,170,255,.35)"; g.lineWidth = 1; for (i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(dx + i * dw * 0.13, h - dbase); g.quadraticCurveTo(dx + i * dw * 0.05, h - dbase - dh * 1.05, dx, h - dbase - dh); g.stroke(); }
+      g.fillStyle = "rgba(255,214,120,.85)"; for (i = 0; i < 32; i++) g.fillRect(dx - dw / 2 + 4 + i * (dw - 8) / 32, h - dbase + 1.5, 2, 2);
+      g.fillStyle = "#ff6ad0"; g.fillRect(dx - dw / 2, h - dbase - 1, dw, 1.2);
+      var bx = w * 0.82, bh2 = 7; g.fillStyle = "#24163a"; g.fillRect(bx, h - bh2, 76, bh2);
+      g.fillStyle = "rgba(246,236,255,.85)"; g.fillRect(bx + 8, h - bh2 - 6, 56, 6); g.fillRect(bx + 14, h - bh2 - 12, 40, 6); g.fillStyle = "rgba(246,236,255,.9)"; g.fillRect(bx + 22, h - bh2 - 17, 18, 5);
+      g.fillStyle = "#14102a"; g.fillRect(bx + 18, h - bh2 - 28, 3, 22); g.fillRect(bx + 44, h - bh2 - 26, 3, 20); g.fillRect(bx + 17, h - bh2 - 29, 5, 2); g.fillRect(bx + 43, h - bh2 - 27, 5, 2);
+      g.fillStyle = "#c8283a"; g.beginPath(); g.arc(bx + 2, h - bh2 - 3, 9, 0, 7); g.fill(); g.strokeStyle = "#ffcf60"; g.lineWidth = 1; for (i = 0; i < 6; i++) { var a = i * Math.PI / 3; g.beginPath(); g.moveTo(bx + 2, h - bh2 - 3); g.lineTo(bx + 2 + Math.cos(a) * 9, h - bh2 - 3 + Math.sin(a) * 9); g.stroke(); }
+      g.fillStyle = "rgba(255,226,150,.95)"; for (i = 0; i < 9; i++) g.fillRect(bx + 10 + i * 6, h - bh2 - 4, 2, 2);
+      beacons.push({ x: bx + 19, y: h - bh2 - 29, ph: k++, L: curL });
+    });
+    // ---- New Orleans: French Quarter row with wrought-iron balconies, gas lamps and a three-spire cathedral
+    layer("nolaQ", function (g, w, h) {
+      var x = 0, pal = ["#34213f", "#2b2a45", "#3a2a3a", "#26334a"], k = 0;
+      while (x < w) {
+        var bw = 22 + rnd() * 16, bh = h * (0.08 + rnd() * 0.05), body = pal[(rnd() * 4) | 0];
+        g.fillStyle = body; g.fillRect(x, h - bh, bw, bh); g.fillStyle = "rgba(255,210,150,.35)"; g.fillRect(x, h - bh, bw, 1.4);
+        var by = h - bh * 0.55; g.fillStyle = "rgba(255,200,90,.85)"; g.fillRect(x - 2, by, bw + 4, 1.4);
+        g.fillStyle = "rgba(255,200,90,.5)"; for (var rx = x - 1; rx < x + bw + 1; rx += 3) g.fillRect(rx, by + 1.4, 0.8, 4.2);
+        g.fillRect(x - 2, by + 5.6, bw + 4, 1); g.fillStyle = "rgba(255,200,90,.35)"; g.fillRect(x - 2, by, 1.2, h - by); g.fillRect(x + bw + 0.8, by, 1.2, h - by);
+        windows(g, x, h - bh, bw, bh * 0.45, "rgba(255,200,120,.8)", 0.6, 7, 7); windows(g, x, by + 6, bw, bh * 0.35, "rgba(255,200,120,.7)", 0.5, 7, 7);
+        if (rnd() < 0.5) { g.fillStyle = "rgba(120,255,140,.9)"; g.fillRect(x + bw / 2, by + 2, 1.6, 1.6); }
+        x += bw + 0.5;
+      }
+      var cx0 = w * 0.5, ch = h * 0.1; g.fillStyle = "#2a2040"; g.fillRect(cx0 - 22, h - ch, 44, ch); g.fillStyle = "rgba(255,235,200,.4)"; g.fillRect(cx0 - 22, h - ch, 44, 1.4);
+      g.fillStyle = "#2a2040"; g.fillRect(cx0 - 6, h - ch - h * 0.08, 12, h * 0.08 + 2); g.beginPath(); g.moveTo(cx0 - 7, h - ch - h * 0.08); g.lineTo(cx0, h - ch - h * 0.19); g.lineTo(cx0 + 7, h - ch - h * 0.08); g.fill();
+      [-17, 11].forEach(function (o) { g.fillRect(cx0 + o, h - ch - h * 0.04, 6, h * 0.04 + 2); g.beginPath(); g.moveTo(cx0 + o - 1, h - ch - h * 0.04); g.lineTo(cx0 + o + 3, h - ch - h * 0.12); g.lineTo(cx0 + o + 7, h - ch - h * 0.04); g.fill(); });
+      g.fillStyle = "rgba(255,214,120,.85)"; g.fillRect(cx0 - 2, h - ch - h * 0.06, 4, 5); g.fillRect(cx0 - 3, h - ch + 4, 6, 8);
+      beacons.push({ x: cx0, y: h - ch - h * 0.19, ph: k++, L: curL });
+    });
   }
 
   function paintSky(c) {
@@ -1258,8 +1490,8 @@
     var nc = D.clouds, cc = Math.round(PC.cloud[0]) + "," + Math.round(PC.cloud[1]) + "," + Math.round(PC.cloud[2]);
     for (i = 0; i < nc && i < clouds.length; i++) { var cd = clouds[i], cx = ((cd.x * W + tm * cd.sp) % (W * 1.5)) - W * 0.25 - G.curve * W * 0.03, cy = cd.y * HY, cw2 = cd.w * W; c.fillStyle = "rgba(" + cc + "," + cd.a + ")"; c.beginPath(); c.ellipse(cx, cy, cw2, cw2 * 0.09, 0, 0, 7); c.moveTo(cx + cw2 * 0.95, cy - cw2 * 0.05); c.ellipse(cx + cw2 * 0.4, cy - cw2 * 0.05, cw2 * 0.55, cw2 * 0.07, 0, 0, 7); c.fill(); }
     // layers
-    var PAR = { island: 0.15, laHills: 0.2, farCity: 0.25, dc: 0.3, laDown: 0.35, atl: 0.35, miami: 0.45, dcTrees: 0.5, atlTrees: 0.55 };
-    var order = ["island", "laHills", "farCity", "dc", "laDown", "atl", "miami", "dcTrees", "atlTrees"];
+    var PAR = { island: 0.15, laHills: 0.2, farCity: 0.25, dc: 0.3, laDown: 0.35, atl: 0.35, miami: 0.45, dcTrees: 0.5, atlTrees: 0.55, chiSky: 0.35, chiL: 0.5, houRef: 0.25, houDown: 0.35, balHarbor: 0.3, balRow: 0.5, nolaDome: 0.3, nolaQ: 0.45 };
+    var order = ["island", "laHills", "farCity", "dc", "houRef", "balHarbor", "nolaDome", "laDown", "atl", "chiSky", "houDown", "miami", "nolaQ", "balRow", "chiL", "dcTrees", "atlTrees"];
     for (i = 0; i < order.length; i++) { var nm = order[i], w = layW(m, nm); if (w < 0.02) continue; par = PAR[nm]; c.globalAlpha = Math.min(1, w); c.drawImage(tintLayer(nm), -W * 0.2 - G.curve * W * 0.12 * par, 0, Math.ceil(W * 1.4), HY); }
     c.globalAlpha = 1;
     // blinking beacons on towers / monument
@@ -1361,9 +1593,13 @@
     if (bi === 0) return wa > 0.3 ? (h1 < 0.1 ? "buoy" : null) : (h1 < 0.3 ? "palm" : h1 < 0.48 ? "deco" : h1 < 0.55 ? "sign" : null);
     if (bi === 1) return h1 < 0.3 ? "palm" : h1 < 0.38 ? "sign" : h1 < 0.48 ? "rock" : h1 < 0.54 ? "tower" : null;
     if (bi === 2) return h1 < 0.5 ? "oak" : h1 < 0.66 ? "pine" : h1 < 0.7 ? "sign" : null;
-    return wa > 0.3 ? null : (h1 < 0.4 ? "cherry" : h1 < 0.48 ? "colonnade" : h1 < 0.56 ? "oak" : null);
+    if (bi === 3) return wa > 0.3 ? null : (h1 < 0.4 ? "cherry" : h1 < 0.48 ? "colonnade" : h1 < 0.56 ? "oak" : null);
+    if (bi === 4) return wa > 0.3 ? null : (h1 < 0.3 ? "tower" : h1 < 0.45 ? "oak" : h1 < 0.52 ? "sign" : null);
+    if (bi === 5) return h1 < 0.16 ? "tank" : h1 < 0.28 ? "flare" : h1 < 0.4 ? "sign" : h1 < 0.5 ? "oak" : null;
+    if (bi === 6) return wa > 0.3 ? (h1 < 0.1 ? "buoy" : null) : (h1 < 0.42 ? "rowhouse" : h1 < 0.52 ? "oak" : h1 < 0.58 ? "sign" : null);
+    return wa > 0.3 ? (h1 < 0.1 ? "buoy" : null) : (h1 < 0.4 ? "balcony" : h1 < 0.55 ? "oak" : h1 < 0.6 ? "streetcar" : null);
   }
-  var KX = { tower: [2.6, 2.6], sign: [1.9, 0.9], palm: [1.7, 2], rock: [1.6, 3], pine: [1.6, 2.8], buoy: [2.2, 4.5], deco: [2.2, 2.2], oak: [1.6, 3], cherry: [1.7, 2.6], colonnade: [2.7, 1.8] };
+  var KX = { tower: [2.6, 2.6], sign: [1.9, 0.9], palm: [1.7, 2], rock: [1.6, 3], pine: [1.6, 2.8], buoy: [2.2, 4.5], deco: [2.2, 2.2], oak: [1.6, 3], cherry: [1.7, 2.6], colonnade: [2.7, 1.8], rowhouse: [2.1, 2.0], balcony: [2.2, 2.0], tank: [2.0, 3.2], flare: [2.2, 3.0], streetcar: [1.7, 0.6] };
   function collectProps(list) {
     var z0 = G.pos + 0.6, z1 = G.pos + VIEW, sp = D.propSp, k, s, z, bi, wa;
     for (k = Math.ceil(z0 / sp); k * sp < z1; k++) {
@@ -1383,7 +1619,7 @@
     }
     var GS = 160;
     for (k = Math.ceil((z0 - 40) / GS); k * GS + 40 < z1; k++) { z = k * GS + 40; if (z < z0) continue; list.push({ z: z, prop: "gantry", x: 0, k: k, bi: bidx(z), wa: waterAt(z) }); }
-    if (D.lvl > 0) { var OS = 90; for (k = Math.ceil((z0 - 15) / OS); k * OS + 15 < z1; k++) { z = k * OS + 15; if (z < z0 || bidx(z) !== 1) continue; list.push({ z: z, prop: "gantry", x: 0, k: k + 1000, bi: 1, wa: 0 }); } }
+    if (D.lvl > 0) { var OS = 90; for (k = Math.ceil((z0 - 15) / OS); k * OS + 15 < z1; k++) { z = k * OS + 15; var ob = bidx(z); if (z < z0 || (ob !== 1 && ob !== 4 && ob !== 5) || waterAt(z) > 0.05) continue; list.push({ z: z, prop: "gantry", x: 0, k: k + 1000, bi: ob, wa: 0 }); } }
   }
   function sfac() { return Math.max(0, Math.min(1, (G.speed - 14) / 30)) + (G.boost > 0 ? 0.35 : 0); }
   function lightTrail(zw, xl, hu, col, alpha, wid, len) { // motion-blur streak of a light, stretched toward the camera
@@ -1429,7 +1665,7 @@
       ctx.strokeStyle = p.bi === 0 ? "#16c9a0" : "#2a8a52"; ctx.lineWidth = Math.max(1.2, 0.05 * u);
       for (i = 0; i < 6; i++) { var a = -2.6 + i * 0.84, fx = cx + lean + Math.cos(a) * (tall ? 0.42 : 0.55) * u, fy = ty + Math.sin(a) * 0.12 * u + 0.28 * u; ctx.beginPath(); ctx.moveTo(cx + lean, ty); ctx.quadraticCurveTo(cx + lean + Math.cos(a) * 0.3 * u, ty - 0.2 * u, fx, fy); ctx.stroke(); }
     } else if (kd === "oak") { // dense round-canopy tree, greens with red-clay autumn tones
-      var oh = (0.9 + p.h * 0.7) * u, hot = p.h > 0.72, c1 = hot ? "#7a2e24" : "#0d3a26", c2 = hot ? "#c0603a" : "#1f6b3a";
+      var oh = (0.9 + p.h * 0.7) * u, hot = p.h > 0.72 && p.bi !== 7, moss = p.bi === 7, c1 = hot ? "#7a2e24" : moss ? "#34403a" : "#0d3a26", c2 = hot ? "#c0603a" : moss ? "#6a7a6a" : "#1f6b3a";
       ctx.fillStyle = "#2a1620"; ctx.fillRect(cx - 0.04 * u, by - oh * 0.5, 0.08 * u, oh * 0.5);
       ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(cx, by - oh * 0.75, 0.46 * u, 0, 7); ctx.arc(cx - 0.3 * u, by - oh * 0.58, 0.32 * u, 0, 7); ctx.arc(cx + 0.3 * u, by - oh * 0.58, 0.32 * u, 0, 7); ctx.fill();
       ctx.fillStyle = c2; ctx.globalAlpha = fade * 0.55; ctx.beginPath(); ctx.arc(cx - 0.12 * u, by - oh * 0.86, 0.28 * u, 0, 7); ctx.fill(); ctx.globalAlpha = fade;
@@ -1452,6 +1688,8 @@
       var on = Math.sin(tm * 3 + p.k) > 0; ctx.fillStyle = "#c8202a"; ctx.fillRect(cx - 0.06 * u, by - 0.2 * u, 0.12 * u, 0.2 * u); ctx.fillStyle = "#fff"; ctx.fillRect(cx - 0.06 * u, by - 0.12 * u, 0.12 * u, 0.04 * u);
       if (on) { glow(cx, by - 0.26 * u, 0.2 * u, p.k & 1 ? "#ff3040" : "#40ff80", fade); ctx.globalAlpha = fade * 0.35; ctx.fillStyle = p.k & 1 ? "#ff3040" : "#40ff80"; ctx.fillRect(cx - 0.02 * u, by + 0.02 * u, 0.04 * u, 0.3 * u); }
       ctx.globalAlpha = fade * 0.5; ctx.strokeStyle = "#cfeaff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, by + 0.02 * u, 0.15 * u + Math.sin(tm * 2 + p.k) * 0.02 * u, Math.max(1, 0.03 * u), 0, 0, 7); ctx.stroke();
+    } else if (kd === "rowhouse" || kd === "balcony" || kd === "tank" || kd === "flare" || kd === "streetcar") { drawProp2(p, kd, cx, by, u, fade);
+    } else if (kd === "gantry" && p.bi >= 4) { drawGantry2(p, u, by, fade, d);
     } else if (kd === "gantry") {
       var gx = 1.3 * u, gh = 1.7 * u, onBr = p.wa > 0.5, x0 = W / 2 + curveOff(d), bi2 = p.bi, bc = onBr ? (bi2 === 3 ? "#d8d0f0" : "#6f86ff") : bi2 === 0 ? "#ff2bd6" : bi2 === 1 ? "#9a9ab8" : bi2 === 2 ? "#0d6a46" : "#d8d0f0";
       if (onBr) { ctx.fillStyle = "#1c2250"; ctx.fillRect(x0 - gx - 0.04 * u, by - gh, 0.08 * u, gh); ctx.fillRect(x0 + gx - 0.04 * u, by - gh, 0.08 * u, gh); ctx.strokeStyle = bc; ctx.lineWidth = Math.max(1.5, 0.05 * u); ctx.beginPath(); ctx.moveTo(x0 - gx, by - gh); ctx.quadraticCurveTo(x0, by - gh - 1.3 * u, x0 + gx, by - gh); ctx.stroke(); ctx.lineWidth = Math.max(1, 0.015 * u); ctx.globalAlpha = fade * 0.7; for (i = -3; i <= 3; i++) { var sx = x0 + i * gx / 3.6, sy = by - gh - (1 - (i / 3.6) * (i / 3.6)) * 0.65 * u; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, by - gh + 0.06 * u); ctx.stroke(); } ctx.globalAlpha = fade; }
@@ -1467,13 +1705,103 @@
     ctx.globalAlpha = 1;
   }
 
+  // ---- props for Chicago / Houston / Baltimore / New Orleans
+  function drawProp2(p, kd, cx, by, u, fade) {
+    var tm = animT, i, j, lc = hexOf3(PC.lamp[p.k & 1]);
+    if (kd === "rowhouse") {
+      var rc = ["#5a2a2a", "#6a3430", "#4c2a38", "#603a30"], n = 3, uw = 0.5 * u, rh2 = (0.85 + p.h * 0.35) * u, x0 = cx - uw * n / 2;
+      for (i = 0; i < n; i++) {
+        var bx = x0 + i * uw, hh = rh2 * (0.92 + 0.08 * ((p.k + i) % 3));
+        ctx.fillStyle = rc[(p.k + i) % 4]; ctx.fillRect(bx, by - hh, uw - 1, hh); ctx.fillStyle = "rgba(255,225,200,.55)"; ctx.fillRect(bx - 0.02 * u, by - hh, uw + 0.02 * u, Math.max(1.5, 0.04 * u));
+        if (D.windows && u > 12) { ctx.fillStyle = hsh(p.k * 7 + i) > 0.35 ? lc : "rgba(20,10,20,.8)"; for (j = 0; j < 2; j++) { ctx.fillRect(bx + 0.07 * u, by - hh + (0.14 + j * 0.3) * u, 0.12 * u, 0.16 * u); ctx.fillRect(bx + uw - 0.2 * u, by - hh + (0.14 + j * 0.3) * u, 0.12 * u, 0.16 * u); } }
+        ctx.fillStyle = "#1a0e14"; ctx.fillRect(bx + uw / 2 - 0.07 * u, by - 0.26 * u, 0.12 * u, 0.26 * u); ctx.fillStyle = "rgba(240,235,235,.85)"; ctx.fillRect(bx + uw / 2 - 0.12 * u, by - 0.04 * u, 0.22 * u, 0.04 * u);
+        if ((p.k + i) % 3 === 0) { ctx.fillStyle = "#3a1c1c"; ctx.fillRect(bx + uw * 0.65, by - hh - 0.1 * u, 0.06 * u, 0.1 * u); }
+      }
+    } else if (kd === "balcony") {
+      var bw2 = 1.5 * u, bh2 = (1.1 + p.h * 0.3) * u, bcol = ["#6a4a78", "#4a6a7a", "#7a6a4a", "#5a4a8a"][p.k & 3], yb = by - bh2 * 0.5;
+      ctx.fillStyle = bcol; ctx.fillRect(cx - bw2 / 2, by - bh2, bw2, bh2); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(cx + bw2 * 0.2, by - bh2, bw2 * 0.3, bh2);
+      ctx.fillStyle = "#2a1c36"; ctx.fillRect(cx - bw2 / 2 - 0.04 * u, by - bh2 - 0.06 * u, bw2 + 0.08 * u, 0.08 * u);
+      for (i = 0; i < 3; i++) { var wx = cx - bw2 / 2 + (0.12 + i * 0.42) * u; ctx.fillStyle = "#1f5a3a"; ctx.fillRect(wx, by - bh2 + 0.12 * u, 0.08 * u, 0.4 * u); ctx.fillRect(wx + 0.2 * u, by - bh2 + 0.12 * u, 0.08 * u, 0.4 * u); ctx.fillStyle = hsh(p.k * 3 + i) > 0.35 ? lc : "#1a1426"; ctx.fillRect(wx + 0.09 * u, by - bh2 + 0.14 * u, 0.1 * u, 0.36 * u); }
+      ctx.fillStyle = "#14101c"; ctx.fillRect(cx - bw2 / 2 - 0.12 * u, yb, bw2 + 0.24 * u, 0.04 * u);
+      ctx.strokeStyle = "#14101c"; ctx.lineWidth = Math.max(1, 0.015 * u); ctx.beginPath();
+      for (i = 0; i <= 10; i++) { var rx = cx - bw2 / 2 - 0.1 * u + i * (bw2 + 0.2 * u) / 10; ctx.moveTo(rx, yb); ctx.lineTo(rx, yb - 0.12 * u); }
+      ctx.moveTo(cx - bw2 / 2 - 0.1 * u, yb - 0.12 * u); ctx.lineTo(cx + bw2 / 2 + 0.1 * u, yb - 0.12 * u); ctx.stroke();
+      for (i = 0; i < 3; i++) { ctx.fillStyle = hsh(p.k * 5 + i) > 0.3 ? lc : "#1a1426"; ctx.fillRect(cx - bw2 / 2 + (0.2 + i * 0.42) * u, yb + 0.1 * u, 0.12 * u, 0.3 * u); }
+      if (D.lvl > 0) glow(cx - bw2 / 2 - 0.08 * u, yb - 0.04 * u, 0.2 * u, "#ffd060", 0.8 * fade);
+    } else if (kd === "tank") {
+      var tr = (0.4 + p.h * 0.25) * u, th2 = (0.7 + p.h * 0.5) * u;
+      ctx.fillStyle = "#4a5060"; ctx.fillRect(cx - tr, by - th2, tr * 2, th2); ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(cx - tr * 0.6, by - th2, tr * 0.28, th2); ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(cx + tr * 0.4, by - th2, tr * 0.6, th2);
+      ctx.fillStyle = "#5c6274"; ctx.beginPath(); ctx.ellipse(cx, by - th2, tr, Math.max(1, tr * 0.22), 0, 0, 7); ctx.fill(); ctx.fillStyle = "#2c303c"; ctx.fillRect(cx - tr, by - th2 * 0.5, tr * 2, Math.max(1, 0.025 * u)); ctx.fillRect(cx + tr, by - 0.12 * u, 0.5 * u, 0.05 * u);
+      if (Math.sin(tm * 3 + p.k) > 0) glow(cx, by - th2 - 0.05 * u, 0.12 * u, "#ff3030", fade);
+    } else if (kd === "flare") {
+      var fh = (2.2 + p.h * 0.8) * u, fl = 0.8 + 0.2 * Math.sin(tm * 14 + p.k * 3);
+      ctx.fillStyle = "#2c3240"; ctx.fillRect(cx - 0.03 * u, by - fh, 0.06 * u, fh); ctx.fillRect(cx - 0.12 * u, by - 0.1 * u, 0.24 * u, 0.1 * u);
+      glow(cx, by - fh - 0.15 * u, 0.5 * u * fl, "#ff8a30", 0.9 * fade); ctx.globalAlpha = fade; ctx.fillStyle = "#ffd070"; ctx.beginPath(); ctx.ellipse(cx, by - fh - 0.12 * u, 0.06 * u, 0.16 * u * fl, 0, 0, 7); ctx.fill();
+    } else if (kd === "streetcar") {
+      var sw = 1.3 * u, sh2 = 0.52 * u;
+      ctx.fillStyle = "#14301f"; ctx.fillRect(cx - sw / 2, by - sh2 * 0.9, sw, sh2 * 0.9); ctx.fillStyle = "#1f7a46"; ctx.fillRect(cx - sw / 2, by - sh2, sw, sh2 * 0.66);
+      ctx.fillStyle = "#e8e0c0"; ctx.fillRect(cx - sw / 2 - 0.02 * u, by - sh2 - 0.05 * u, sw + 0.04 * u, 0.05 * u);
+      for (i = 0; i < 5; i++) { ctx.fillStyle = lc; ctx.fillRect(cx - sw / 2 + (0.08 + i * 0.24) * u, by - sh2 + 0.06 * u, 0.17 * u, 0.2 * u); }
+      ctx.fillStyle = "#0a0a10"; ctx.fillRect(cx - sw * 0.4, by - 0.05 * u, 0.2 * u, 0.05 * u); ctx.fillRect(cx + sw * 0.25, by - 0.05 * u, 0.2 * u, 0.05 * u);
+      ctx.strokeStyle = "#14101c"; ctx.lineWidth = Math.max(1, 0.02 * u); ctx.beginPath(); ctx.moveTo(cx, by - sh2 - 0.05 * u); ctx.lineTo(cx + 0.1 * u, by - sh2 - 0.4 * u); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawGantry2(p, u, by, fade, d) {
+    var gx = 1.3 * u, gh = 1.7 * u, onBr = p.wa > 0.5, x0 = W / 2 + curveOff(d), bi = p.bi, i, tm = animT, acc = hexOf3(PC.rail), lamp = hexOf3(PC.lamp[0]), lamp2 = hexOf3(PC.lamp[1]);
+    if (onBr) {
+      if (bi === 4) { // bascule bridge: twin towers, counterweights, lit crossbeam
+        ctx.fillStyle = "#26324e"; ctx.fillRect(x0 - gx - 0.1 * u, by - gh * 1.55, 0.2 * u, gh * 1.55); ctx.fillRect(x0 + gx - 0.1 * u, by - gh * 1.55, 0.2 * u, gh * 1.55);
+        ctx.fillStyle = "#3a4a70"; ctx.fillRect(x0 - gx - 0.2 * u, by - gh * 1.55, 0.4 * u, 0.3 * u); ctx.fillRect(x0 + gx - 0.2 * u, by - gh * 1.55, 0.4 * u, 0.3 * u);
+        ctx.fillStyle = "#26324e"; ctx.fillRect(x0 - gx, by - gh * 1.55, gx * 2, 0.1 * u); ctx.fillStyle = acc; ctx.fillRect(x0 - gx, by - gh * 1.55 + 0.1 * u, gx * 2, Math.max(1.5, 0.03 * u));
+        ctx.strokeStyle = "rgba(150,170,210,.6)"; ctx.lineWidth = Math.max(1, 0.012 * u); ctx.beginPath(); for (i = 0; i < 8; i++) { ctx.moveTo(x0 - gx + i * gx * 0.25, by - gh * 1.45); ctx.lineTo(x0 - gx + (i + 1) * gx * 0.25, by - gh * 1.55); } ctx.stroke();
+      } else if (bi === 6) { // steel truss bridge: lattice beam over the road
+        ctx.fillStyle = "#3a4a64"; ctx.fillRect(x0 - gx - 0.05 * u, by - gh * 1.1, 0.1 * u, gh * 1.1); ctx.fillRect(x0 + gx - 0.05 * u, by - gh * 1.1, 0.1 * u, gh * 1.1); ctx.fillRect(x0 - gx * 1.15, by - gh * 1.1, gx * 2.3, 0.14 * u);
+        ctx.strokeStyle = "#8a9ab8"; ctx.lineWidth = Math.max(1, 0.016 * u); ctx.beginPath(); for (i = 0; i < 10; i++) { var tx = x0 - gx * 1.15 + i * gx * 0.23; ctx.moveTo(tx, by - gh * 1.1 + 0.14 * u); ctx.lineTo(tx + gx * 0.115, by - gh * 0.8); ctx.lineTo(tx + gx * 0.23, by - gh * 1.1 + 0.14 * u); } ctx.stroke();
+        ctx.fillStyle = "#ff5a5a"; ctx.fillRect(x0 - gx * 1.15, by - gh * 1.1 - 0.05 * u, 0.1 * u, 0.06 * u);
+      } else { // Mississippi cable-stay bridge: A-frame pylons, cable fans, gold lights
+        ctx.strokeStyle = "#4a3a6a"; ctx.lineWidth = Math.max(2, 0.08 * u); ctx.beginPath(); ctx.moveTo(x0 - gx * 1.1, by); ctx.lineTo(x0 - gx * 0.85, by - gh * 1.6); ctx.moveTo(x0 + gx * 1.1, by); ctx.lineTo(x0 + gx * 0.85, by - gh * 1.6); ctx.stroke();
+        ctx.lineWidth = Math.max(1, 0.012 * u); ctx.strokeStyle = "#ffd060"; ctx.beginPath(); for (i = 0; i < 6; i++) { ctx.moveTo(x0 - gx * 0.85, by - gh * 1.6); ctx.lineTo(x0 - gx * 0.1 * i, by - gh * 0.3 + 0.05 * u * i); ctx.moveTo(x0 + gx * 0.85, by - gh * 1.6); ctx.lineTo(x0 + gx * 0.1 * i, by - gh * 0.3 + 0.05 * u * i); } ctx.stroke();
+        ctx.fillStyle = "#4a3a6a"; ctx.fillRect(x0 - gx * 1.0, by - gh * 1.6, gx * 2, 0.08 * u);
+      }
+      glow(x0 - gx, by - gh * 1.5, 0.16 * u, bi === 7 ? "#ffd060" : lamp, fade); glow(x0 + gx, by - gh * 1.5, 0.16 * u, bi === 7 ? "#ffd060" : lamp2, fade);
+      return;
+    }
+    if (bi === 4) { // elevated L: truss deck with a train rolling across
+      ctx.fillStyle = "#2a3248"; ctx.fillRect(x0 - gx - 0.06 * u, by - gh, 0.12 * u, gh); ctx.fillRect(x0 + gx - 0.06 * u, by - gh, 0.12 * u, gh);
+      ctx.fillStyle = "#3a4560"; ctx.fillRect(x0 - gx * 1.4, by - gh - 0.18 * u, gx * 2.8, 0.3 * u);
+      ctx.strokeStyle = "rgba(150,170,210,.6)"; ctx.lineWidth = Math.max(1, 0.012 * u); ctx.beginPath(); for (i = 0; i < 10; i++) { var tx2 = x0 - gx * 1.4 + i * gx * 0.28; ctx.moveTo(tx2, by - gh - 0.18 * u); ctx.lineTo(tx2 + gx * 0.14, by - gh + 0.12 * u); } ctx.stroke();
+      var tp = ((tm * 0.12 + p.k * 0.37) % 1.4) - 0.2, tx3 = x0 - gx * 1.4 + tp * gx * 2.8;
+      ctx.fillStyle = "#c9ced8"; ctx.fillRect(tx3, by - gh - 0.5 * u, 0.9 * u, 0.32 * u); ctx.fillStyle = "#c83030"; ctx.fillRect(tx3, by - gh - 0.26 * u, 0.9 * u, 0.05 * u); ctx.fillStyle = lamp; for (i = 0; i < 5; i++) ctx.fillRect(tx3 + 0.06 * u + i * 0.17 * u, by - gh - 0.44 * u, 0.11 * u, 0.1 * u);
+      ctx.fillStyle = acc; ctx.fillRect(x0 - gx * 1.4, by - gh + 0.12 * u, gx * 2.8, Math.max(1.5, 0.025 * u));
+      for (i = -2; i <= 2; i++) glow(x0 + i * gx * 0.55, by - gh + 0.2 * u, 0.12 * u, lamp, fade);
+    } else if (bi === 5) { // Houston freeway flyover with a green guide sign
+      ctx.fillStyle = "#6a665c"; ctx.fillRect(x0 - gx - 0.07 * u, by - gh, 0.14 * u, gh); ctx.fillRect(x0 + gx - 0.07 * u, by - gh, 0.14 * u, gh);
+      ctx.fillStyle = "#807a6e"; ctx.fillRect(x0 - gx * 1.3, by - gh - 0.2 * u, gx * 2.6, 0.34 * u); ctx.fillStyle = "#4a463e"; ctx.fillRect(x0 - gx * 1.3, by - gh + 0.14 * u, gx * 2.6, 0.06 * u);
+      ctx.fillStyle = "#0d6a46"; ctx.fillRect(x0 - gx * 0.55, by - gh - 0.78 * u, gx * 1.1, 0.55 * u); ctx.fillStyle = "#e8fff0"; for (i = 0; i < 3; i++) ctx.fillRect(x0 - gx * 0.45, by - gh - 0.7 * u + i * 0.15 * u, gx * (0.5 + 0.12 * i), 0.05 * u); ctx.fillRect(x0 + gx * 0.35, by - gh - 0.66 * u, gx * 0.12, 0.35 * u);
+      ctx.fillStyle = "#2a2822"; ctx.fillRect(x0 - gx * 0.5, by - gh - 0.24 * u, 0.05 * u, 0.1 * u); ctx.fillRect(x0 + gx * 0.45, by - gh - 0.24 * u, 0.05 * u, 0.1 * u);
+      for (i = -2; i <= 2; i++) glow(x0 + i * gx * 0.5, by - gh + 0.2 * u, 0.12 * u, "#ffcf80", fade);
+    } else if (bi === 6) { // Baltimore brick railway arch
+      ctx.fillStyle = "#5a2a2a"; ctx.fillRect(x0 - gx * 1.35, by - gh * 1.15, gx * 0.45, gh * 1.15); ctx.fillRect(x0 + gx * 0.9, by - gh * 1.15, gx * 0.45, gh * 1.15); ctx.fillRect(x0 - gx * 1.35, by - gh * 1.15, gx * 2.7, 0.35 * u);
+      ctx.strokeStyle = "#1a0c10"; ctx.lineWidth = Math.max(1.5, 0.06 * u); ctx.beginPath(); ctx.moveTo(x0 - gx * 0.9, by - gh * 0.8); ctx.quadraticCurveTo(x0, by - gh * 1.5, x0 + gx * 0.9, by - gh * 0.8); ctx.stroke();
+      ctx.fillStyle = "rgba(255,225,200,.45)"; ctx.fillRect(x0 - gx * 1.4, by - gh * 1.15 - 0.04 * u, gx * 2.8, 0.05 * u);
+      ctx.fillStyle = acc; ctx.fillRect(x0 - gx * 0.9, by - gh * 0.8, gx * 1.8, Math.max(1.2, 0.02 * u)); glow(x0 - gx * 0.9, by - gh * 0.8, 0.14 * u, lamp, fade); glow(x0 + gx * 0.9, by - gh * 0.8, 0.14 * u, lamp2, fade);
+    } else { // New Orleans iron-lace arch with Mardi Gras bunting and gas lamps
+      ctx.fillStyle = "#14301f"; ctx.fillRect(x0 - gx - 0.04 * u, by - gh, 0.08 * u, gh); ctx.fillRect(x0 + gx - 0.04 * u, by - gh, 0.08 * u, gh);
+      ctx.strokeStyle = "#ffd060"; ctx.lineWidth = Math.max(1.5, 0.05 * u); ctx.beginPath(); ctx.moveTo(x0 - gx, by - gh); ctx.quadraticCurveTo(x0, by - gh - 0.9 * u, x0 + gx, by - gh); ctx.stroke();
+      ctx.lineWidth = Math.max(1, 0.014 * u); ctx.strokeStyle = "#1f7a46"; ctx.beginPath(); for (i = 0; i < 7; i++) { var ax = x0 - gx + i * gx / 3.5; ctx.moveTo(ax, by - gh - 0.2 * u); ctx.arc(ax + gx / 7, by - gh - 0.2 * u, gx / 7, Math.PI, 0); } ctx.stroke();
+      var cols3 = ["#a64af0", "#ffd060", "#2fbf6a"]; ctx.globalAlpha = fade; for (i = 0; i < 8; i++) { var fx3 = x0 - gx * 0.92 + i * gx * 0.26; ctx.fillStyle = cols3[i % 3]; ctx.beginPath(); ctx.moveTo(fx3, by - gh + 0.04 * u); ctx.lineTo(fx3 + 0.1 * u, by - gh + 0.04 * u); ctx.lineTo(fx3 + 0.05 * u, by - gh + 0.2 * u); ctx.fill(); }
+      glow(x0 - gx, by - gh + 0.2 * u, 0.18 * u, "#ffd060", fade); glow(x0 + gx, by - gh + 0.2 * u, 0.18 * u, "#7fff9a", fade); glow(x0, by - gh - 0.42 * u, 0.14 * u, "#ffd060", fade);
+    }
+  }
+
   // ---------- biome tracking, banner, adaptive detail ----------
   var lastBiomeIdx = -1, lastBridge = false;
   function trackBiome(dt) {
     var bi = bidx(G.pos + 6), wa = waterAt(G.pos + 3);
     G.water = wa; G.bridge = wa > 0.5; G.biome = BIOMES[bi].id; G.cityIdx = bi;
     if (bi !== lastBiomeIdx) { lastBiomeIdx = bi; G.bannerName = BIOMES[bi].name; G.bannerT = 2.6; G.biomeCount = (G.biomeCount || 0) + 1; }
-    else if (G.bridge && !lastBridge) { G.bannerName = bi === 3 ? "POTOMAC BRIDGE" : "CAUSEWAY BRIDGE"; G.bannerT = 2.2; }
+    else if (G.bridge && !lastBridge) { G.bannerName = BIOMES[bi].bridge || "CAUSEWAY BRIDGE"; G.bannerT = 2.2; }
     lastBridge = G.bridge; if (G.bannerT > 0) G.bannerT -= dt;
   }
   function drawBanner() {
@@ -2009,7 +2337,7 @@
   }
   var cityPick = document.getElementById("cityPick");
   function markCity() { var bs = cityPick.querySelectorAll("button"); for (var i = 0; i < bs.length; i++) { bs[i].classList.toggle("on", +bs[i].getAttribute("data-city") === G.startCity); bs[i].setAttribute("aria-pressed", +bs[i].getAttribute("data-city") === G.startCity ? "true" : "false"); } }
-  function setStartCity(i) { G.startCity = Math.max(0, Math.min(3, i | 0)); try { localStorage.setItem("driftRunner.city", String(G.startCity)); } catch (e) {} markCity(); if (G.mode === "menu" || G.mode === "over") G.pos = G.startCity * BIOME_LEN + 8; }
+  function setStartCity(i) { i = i | 0; if (i < 0 || i >= BIOMES.length || !cityUnlocked(i)) return; G.startCity = i; try { localStorage.setItem("driftRunner.city", String(G.startCity)); } catch (e) {} markCity(); if (G.mode === "menu" || G.mode === "over") G.pos = cityPos(G.startCity) + 8; }
   cityPick.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; setStartCity(+b.getAttribute("data-city")); b.blur(); });
   G.setStartCity = setStartCity; markCity();
   function hideOverlay() { overlay.classList.add("hidden"); document.body.classList.remove("menu"); }
@@ -2041,7 +2369,7 @@
     if (e.code === "KeyP" || e.code === "Escape") { e.preventDefault(); if (G.mode === "play") pauseGame(); else if (G.mode === "pause") resumeGame(); return; }
     if (e.code === "KeyM") { e.preventDefault(); if (!e.repeat) toggleMute(); return; }
     if (e.code === "KeyR") { e.preventDefault(); if (G.mode !== "menu") startGame(); return; }
-    if (/^Digit[1-4]$/.test(e.code) && (G.mode === "menu" || G.mode === "over")) { setStartCity(+e.code.slice(5) - 1); return; }
+    if (/^Digit[1-8]$/.test(e.code) && (G.mode === "menu" || G.mode === "over")) { setStartCity(+e.code.slice(5) - 1); return; }
     if (e.code === "Enter" || ((e.code === "Space") && (G.mode === "menu" || G.mode === "over" || G.mode === "pause"))) {
       e.preventDefault(); if (!e.repeat) primary(); return;
     }
@@ -2105,7 +2433,7 @@
   }
   window.addEventListener("resize", resize);
   window.addEventListener("orientationchange", function () { setTimeout(resize, 150); });
-  G.BIOME_LEN = BIOME_LEN; G.BIOMES = BIOMES;
+  G.BIOME_LEN = BIOME_LEN; G.BIOMES = BIOMES; G.palettes = PAL; G.CITIES = BIOMES.map(function (b) { return b.id; }); G.cityTiers = BIOMES.map(function (b) { return b.tier; }); G.CITY_STYLE = CITY_STYLE; G.ROT = function () { return ROT.slice(); };
   resize(); showOverlay("menu");
   requestAnimationFrame(function (t) { last = t; frame(t); });
 })();
