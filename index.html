@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#070812" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Drift Runner" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="description" content="Drift Runner — a neon 3D endless racing game." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23070812'/%3E%3Cpath d='M32 10 L54 56 L10 56 Z' fill='none' stroke='%2300f0ff' stroke-width='4'/%3E%3Cpath d='M32 26 L42 56 L22 56 Z' fill='%23ff2bd6'/%3E%3C/svg%3E" />
+<title>Drift Runner — Neon Endless Racer</title>
+<style>
+  :root { --cyan:#00f0ff; --pink:#ff2bd6; --yellow:#ffe14a; --bg:#070812; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); overflow:hidden; overscroll-behavior:none;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color:#fff; touch-action:none;
+    -webkit-user-select:none; user-select:none; }
+  #root { position:fixed; inset:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .btn { font: 700 14px/1 inherit; letter-spacing:.12em; text-transform:uppercase; color:#fff; background:rgba(10,12,30,.65);
+    border:2px solid var(--cyan); border-radius:10px; padding:12px 16px; cursor:pointer;
+    box-shadow:0 0 12px rgba(0,240,255,.55), inset 0 0 10px rgba(0,240,255,.25); text-shadow:0 0 8px var(--cyan); }
+  .btn:active { transform:scale(.96); }
+  .btn.pink { border-color:var(--pink); box-shadow:0 0 12px rgba(255,43,214,.6), inset 0 0 10px rgba(255,43,214,.25); text-shadow:0 0 8px var(--pink); }
+  #pauseBtn { position:absolute; top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right)); z-index:3; padding:10px 14px; min-width:44px; min-height:44px; }
+  #driftBtn { position:absolute; left:50%; transform:translateX(-50%); bottom:max(14px, env(safe-area-inset-bottom)); z-index:3;
+    width:96px; height:96px; border-radius:50%; padding:0; display:none; font-size:15px; }
+  #driftBtn.on { background:rgba(255,43,214,.35); }
+  @media (hover:none) and (pointer:coarse) { #driftBtn { display:block; } }
+  #overlay { position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(ellipse at center, rgba(7,8,18,.55), rgba(7,8,18,.88)); padding:16px; }
+  #overlay.hidden { display:none; }
+  .panel { max-width:560px; width:100%; }
+  h1 { margin:0 0 4px; font-size:clamp(30px, 8vw, 64px); line-height:1; font-style:italic; letter-spacing:.04em; text-transform:uppercase;
+    color:#fff; text-shadow:0 0 6px var(--cyan), 0 0 18px var(--cyan), 0 0 40px var(--pink); }
+  h1 span { color:var(--pink); text-shadow:0 0 6px var(--pink), 0 0 20px var(--pink), 0 0 40px var(--cyan); }
+  .sub { margin:0 0 18px; letter-spacing:.35em; font-size:clamp(10px, 2.6vw, 14px); color:var(--cyan); text-transform:uppercase; }
+  .stats { margin:12px 0 18px; font-size:clamp(16px, 4vw, 22px); text-shadow:0 0 10px var(--yellow); color:var(--yellow); }
+  .help { margin:16px auto 0; font-size:clamp(12px, 3vw, 14px); line-height:1.7; color:#b9c0ff; }
+  .help b { color:#fff; }
+  .row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="c" aria-label="Drift Runner game"></canvas>
+  <button id="pauseBtn" class="btn" aria-label="Pause">❚❚ Pause</button>
+  <button id="driftBtn" class="btn pink" aria-label="Drift">Drift</button>
+  <div id="overlay">
+    <div class="panel">
+      <h1 id="ovTitle">Drift <span>Runner</span></h1>
+      <p class="sub" id="ovSub">Neon Endless Racer</p>
+      <div class="stats" id="ovStats"></div>
+      <div class="row">
+        <button id="ovBtn" class="btn">Start</button>
+        <button id="ovBtn2" class="btn pink" style="display:none">Restart</button>
+      </div>
+      <p class="help" id="ovHelp">
+        <b>← → / A D</b> steer &nbsp;·&nbsp; <b>Space / Shift / ↓</b> drift &nbsp;·&nbsp; <b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart<br>
+        <b>Touch:</b> hold left / right half (or swipe) to steer, hold the <b>DRIFT</b> button to drift.<br>
+        Drift while steering to charge the boost, release for a speed burst and 2× score. Dodge everything.
+      </p>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("c");
+  var ctx = canvas.getContext("2d");
+  var overlay = document.getElementById("overlay");
+  var ovTitle = document.getElementById("ovTitle"), ovSub = document.getElementById("ovSub"), ovStats = document.getElementById("ovStats");
+  var ovBtn = document.getElementById("ovBtn"), ovBtn2 = document.getElementById("ovBtn2"), ovHelp = document.getElementById("ovHelp");
+  var pauseBtn = document.getElementById("pauseBtn"), driftBtn = document.getElementById("driftBtn");
+
+  // ---------- storage ----------
+  var BEST_KEY = "driftRunner.best";
+  function loadBest() { try { return parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) {} }
+
+  // ---------- tuning ----------
+  var DNEAR = 1.0, VIEW = 46, D_PLAYER = 1.1;
+  var SPEED0 = 15, SPEED_MAX = 50, ACCEL = 0.36;
+  var CAR_W = 0.2;                 // player width in road-half-widths
+
+  var W = 0, H = 0, DPR = 1, HY = 0, ROAD = 0;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth || window.innerWidth; H = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    HY = Math.round(H * 0.4);
+    ROAD = Math.min(W * 0.46, (H - HY) * 0.95);
+    buildSky();
+  }
+
+  // ---------- state ----------
+  var G = {
+    mode: "menu",            // menu | play | pause | crash | over
+    pos: 0, speed: SPEED0, x: 0, vx: 0, tilt: 0,
+    curve: 0, curveTarget: 0, curveTimer: 3, curveAcc: 0,
+    score: 0, best: loadBest(), time: 0,
+    drift: false, charge: 0, boost: 0, boostMax: 1,
+    obs: [], nextSpawn: 40, particles: [], popups: [], shake: 0, crashT: 0, nearMiss: 0
+  };
+  window.__drift = G; // exposed for debugging / tests
+
+  var keys = { left: false, right: false, drift: false };
+  var touch = { dir: 0, drift: false, id: null, startX: 0 };
+
+  function resetGame() {
+    G.pos = 0; G.speed = SPEED0; G.x = 0; G.vx = 0; G.tilt = 0;
+    G.curve = 0; G.curveTarget = 0; G.curveTimer = 3; G.curveAcc = 0;
+    G.score = 0; G.time = 0; G.drift = false; G.charge = 0; G.boost = 0;
+    G.obs.length = 0; G.nextSpawn = 40; G.particles.length = 0; G.popups.length = 0; G.shake = 0; G.crashT = 0; G.nearMiss = 0;
+  }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  // ---------- obstacles ----------
+  var TYPES = [
+    { name: "barrier", w: 0.34, h: 0.36, c: "#ff2bd6" },
+    { name: "pylon",   w: 0.16, h: 0.62, c: "#ffb020" },
+    { name: "rival",   w: 0.24, h: 0.42, c: "#ffe14a" },
+    { name: "wall",    w: 0.52, h: 0.34, c: "#ff3b3b" }
+  ];
+  function spawnRow(z) {
+    var n = Math.random() < 0.28 + Math.min(0.3, G.time / 200) ? 2 : 1;
+    var used = [];
+    for (var i = 0; i < n; i++) {
+      var t = TYPES[(Math.random() * TYPES.length) | 0];
+      for (var tries = 0; tries < 8; tries++) {
+        var x = rand(-0.82, 0.82), ok = true;
+        for (var j = 0; j < used.length; j++) if (Math.abs(used[j].x - x) < (used[j].w + t.w) / 2 + 0.34) ok = false;
+        if (ok) { used.push({ x: x, w: t.w }); G.obs.push({ z: z + i * 1.5, x: x, w: t.w, h: t.h, c: t.c, name: t.name, passed: false }); break; }
+      }
+    }
+  }
+
+  // ---------- particles ----------
+  function burst(x, y, n, color, spd) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = rand(0.2, 1) * spd;
+      G.particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - spd * 0.3, life: rand(0.4, 0.9), t: 0, c: color });
+    }
+  }
+  function popup(text, color) { G.popups.push({ text: text, c: color || "#ffe14a", t: 0 }); }
+
+  // ---------- projection ----------
+  function roadHalf(d) { return ROAD * DNEAR / d; }
+  function groundY(d) { return HY + (H - HY) * DNEAR / d; }
+  function curveOff(d) { var u = (d - DNEAR) / VIEW; return G.curve * u * u * W * 0.55 + 0; }
+  function playerScreenX() { return W / 2 + G.x * roadHalf(D_PLAYER) + curveOff(D_PLAYER); }
+
+  // ---------- sky / skyline (cached) ----------
+  var sky = null, skyline = [], stars = [];
+  function buildSky() {
+    sky = document.createElement("canvas"); sky.width = Math.max(1, Math.round(W * DPR)); sky.height = Math.max(1, Math.round(HY * DPR));
+    var s = sky.getContext("2d"); s.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var g = s.createLinearGradient(0, 0, 0, HY);
+    g.addColorStop(0, "#04050f"); g.addColorStop(0.55, "#1a0b3d"); g.addColorStop(1, "#6a1a8f");
+    s.fillStyle = g; s.fillRect(0, 0, W, HY);
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < 90; i++) { s.globalAlpha = 0.3 + rnd() * 0.7; s.fillStyle = "#fff"; s.fillRect(rnd() * W, rnd() * HY * 0.75, rnd() < 0.15 ? 2 : 1, rnd() < 0.15 ? 2 : 1); }
+    s.globalAlpha = 1;
+    // sun
+    var sr = Math.min(W, HY * 2) * 0.17, sx = W / 2, sy = HY - sr * 0.55;
+    var sg = s.createLinearGradient(0, sy - sr, 0, sy + sr);
+    sg.addColorStop(0, "#ffe14a"); sg.addColorStop(0.5, "#ff5ac8"); sg.addColorStop(1, "#8a2bff");
+    s.shadowColor = "#ff2bd6"; s.shadowBlur = 40; s.fillStyle = sg;
+    s.beginPath(); s.arc(sx, sy, sr, 0, Math.PI * 2); s.fill(); s.shadowBlur = 0;
+    s.fillStyle = "#1a0b3d";
+    for (var k = 0; k < 6; k++) { var yy = sy + sr * (0.0 + k * 0.17), hh = 1.5 + k * 1.3; s.fillRect(sx - sr, yy, sr * 2, hh); }
+    // skyline layer (wider than screen for parallax)
+    skyline = []; var x = -W * 0.2;
+    while (x < W * 1.2) { var bw = rnd() * 38 + 18, bh = rnd() * HY * 0.22 + HY * 0.04; skyline.push({ x: x, w: bw, h: bh, lit: rnd() }); x += bw + rnd() * 6; }
+  }
+  var skyScroll = 0;
+  function drawSky() {
+    ctx.drawImage(sky, 0, 0, W, HY);
+    var off = -G.curve * W * 0.06 - skyScroll;
+    ctx.save(); ctx.translate(off, 0);
+    for (var i = 0; i < skyline.length; i++) {
+      var b = skyline[i];
+      ctx.fillStyle = "#0b0720"; ctx.fillRect(b.x, HY - b.h, b.w, b.h);
+      ctx.fillStyle = b.lit > 0.5 ? "rgba(0,240,255,.8)" : "rgba(255,43,214,.7)";
+      ctx.fillRect(b.x, HY - b.h, b.w, 1.5);
+      ctx.fillStyle = "rgba(255,225,74,.55)";
+      for (var wy = HY - b.h + 6; wy < HY - 4; wy += 9) for (var wx = b.x + 4; wx < b.x + b.w - 4; wx += 8) if (((wx * 7 + wy * 13) | 0) % 5 === 0) ctx.fillRect(wx, wy, 2, 3);
+    }
+    ctx.restore();
+  }
+
+  // ---------- road ----------
+  function drawRoad() {
+    var step = 2, y, t = H - HY;
+    for (y = HY; y < H; y += step) {
+      var tt = y + step / 2 - HY; if (tt < 0.5) tt = 0.5;
+      var d = DNEAR * t / tt, rh = roadHalf(d), cx = W / 2 + curveOff(d);
+      var band = Math.floor((d + G.pos) / 2.2) & 1, band2 = Math.floor((d + G.pos) / 1.1) & 1;
+      var haze = Math.min(1, d / VIEW);
+      // ground
+      ctx.fillStyle = band ? "#12062e" : "#190a3c"; ctx.fillRect(0, y, W, step);
+      // grid lines glow at band edges
+      if (band2 !== band && d < VIEW * 0.9) { ctx.fillStyle = "rgba(0,240,255," + (0.16 * (1 - haze)) + ")"; ctx.fillRect(0, y, W, step); }
+      // rumble strips
+      ctx.fillStyle = band ? "#ff2bd6" : "#00f0ff";
+      ctx.fillRect(cx - rh * 1.14, y, rh * 0.14, step); ctx.fillRect(cx + rh * 1.0, y, rh * 0.14, step);
+      // road
+      ctx.fillStyle = band ? "#0a0b1c" : "#0d0f26"; ctx.fillRect(cx - rh, y, rh * 2, step);
+      // edge glow lines
+      ctx.fillStyle = "rgba(0,240,255," + (0.9 - haze * 0.5) + ")";
+      var lw = Math.max(1, rh * 0.02);
+      ctx.fillRect(cx - rh, y, lw, step); ctx.fillRect(cx + rh - lw, y, lw, step);
+      // lane dashes
+      if (band2 === 0) {
+        ctx.fillStyle = "rgba(255,255,255," + (0.85 - haze * 0.5) + ")";
+        var dw = Math.max(1, rh * 0.018);
+        ctx.fillRect(cx - rh / 3 - dw / 2, y, dw, step); ctx.fillRect(cx + rh / 3 - dw / 2, y, dw, step);
+      }
+    }
+    // horizon fog
+    var fg = ctx.createLinearGradient(0, HY, 0, HY + (H - HY) * 0.22);
+    fg.addColorStop(0, "rgba(138,43,255,.55)"); fg.addColorStop(1, "rgba(138,43,255,0)");
+    ctx.fillStyle = fg; ctx.fillRect(0, HY, W, (H - HY) * 0.22);
+  }
+
+  // ---------- sprites ----------
+  function neonBox(cx, base, w, h, color) {
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = Math.max(4, w * 0.25);
+    ctx.fillStyle = "rgba(10,8,25,.92)"; ctx.fillRect(cx - w / 2, base - h, w, h);
+    ctx.lineWidth = Math.max(1.5, w * 0.05); ctx.strokeStyle = color; ctx.strokeRect(cx - w / 2, base - h, w, h);
+    ctx.fillStyle = color; ctx.globalAlpha = 0.85;
+    var sw = w / 6; for (var i = 0; i < 6; i += 2) ctx.fillRect(cx - w / 2 + i * sw, base - h * 0.55, sw, h * 0.3);
+    ctx.restore();
+  }
+  function drawObstacle(o) {
+    var d = o.z - G.pos; if (d < 0.55 || d > VIEW) return;
+    var rh = roadHalf(d), cx = W / 2 + curveOff(d) + o.x * rh, base = groundY(d), w = o.w * rh, h = o.h * rh;
+    ctx.save(); ctx.globalAlpha = Math.min(1, (VIEW - d) / 8);
+    // ground glow
+    ctx.fillStyle = o.c; ctx.globalAlpha *= 0.25; ctx.beginPath(); ctx.ellipse(cx, base, w * 0.7, Math.max(1, w * 0.1), 0, 0, 7); ctx.fill(); ctx.globalAlpha = Math.min(1, (VIEW - d) / 8);
+    if (o.name === "pylon") {
+      ctx.shadowColor = o.c; ctx.shadowBlur = w * 0.6; ctx.fillStyle = o.c;
+      ctx.beginPath(); ctx.moveTo(cx - w / 2, base); ctx.lineTo(cx + w / 2, base); ctx.lineTo(cx + w * 0.12, base - h); ctx.lineTo(cx - w * 0.12, base - h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillRect(cx - w * 0.3, base - h * 0.45, w * 0.6, h * 0.1);
+    } else if (o.name === "rival") {
+      ctx.shadowColor = o.c; ctx.shadowBlur = w * 0.3; ctx.fillStyle = "#14102b"; ctx.strokeStyle = o.c; ctx.lineWidth = Math.max(1.5, w * 0.05);
+      ctx.beginPath(); ctx.moveTo(cx - w / 2, base); ctx.lineTo(cx - w / 2, base - h * 0.5); ctx.lineTo(cx - w * 0.32, base - h); ctx.lineTo(cx + w * 0.32, base - h); ctx.lineTo(cx + w / 2, base - h * 0.5); ctx.lineTo(cx + w / 2, base); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ff3b3b"; ctx.shadowColor = "#ff3b3b"; ctx.fillRect(cx - w * 0.44, base - h * 0.42, w * 0.22, h * 0.14); ctx.fillRect(cx + w * 0.22, base - h * 0.42, w * 0.22, h * 0.14);
+    } else { neonBox(cx, base, w, h, o.c); }
+    ctx.restore();
+  }
+  function drawPlayer() {
+    var d = D_PLAYER, rh = roadHalf(d), cx = playerScreenX(), base = groundY(d) - 2, w = CAR_W * rh * 1.15, h = w * 0.62;
+    var tilt = G.tilt;
+    ctx.save();
+    if (G.mode === "crash" || G.mode === "over") { ctx.globalAlpha = Math.max(0, 1 - G.crashT * 1.5); }
+    ctx.translate(cx, base); ctx.rotate(tilt * 0.22); ctx.transform(1, 0, -tilt * 0.12, 1, 0, 0);
+    var boosting = G.boost > 0, col = boosting ? "#ffe14a" : (G.drift ? "#ff2bd6" : "#00f0ff");
+    // shadow
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.62, w * 0.09, 0, 0, 7); ctx.fill();
+    ctx.shadowColor = col; ctx.shadowBlur = w * 0.35;
+    // body (rear view)
+    ctx.fillStyle = "#0b0b20"; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, w * 0.045);
+    ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -h * 0.5); ctx.lineTo(-w * 0.36, -h * 0.78); ctx.lineTo(-w * 0.2, -h); ctx.lineTo(w * 0.2, -h); ctx.lineTo(w * 0.36, -h * 0.78); ctx.lineTo(w / 2, -h * 0.5); ctx.lineTo(w / 2, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // window
+    ctx.fillStyle = "rgba(0,240,255,.25)"; ctx.fillRect(-w * 0.26, -h * 0.9, w * 0.52, h * 0.22);
+    // tail lights
+    ctx.shadowColor = "#ff2255"; ctx.fillStyle = "#ff2255"; ctx.fillRect(-w * 0.45, -h * 0.42, w * 0.25, h * 0.14); ctx.fillRect(w * 0.2, -h * 0.42, w * 0.25, h * 0.14);
+    ctx.shadowColor = col; ctx.fillStyle = col; ctx.fillRect(-w * 0.15, -h * 0.28, w * 0.3, h * 0.05);
+    // wheels
+    ctx.shadowBlur = 0; ctx.fillStyle = "#000"; ctx.fillRect(-w * 0.56, -h * 0.22, w * 0.12, h * 0.22); ctx.fillRect(w * 0.44, -h * 0.22, w * 0.12, h * 0.22);
+    // boost flame
+    if (boosting) { ctx.shadowColor = "#ffe14a"; ctx.shadowBlur = 20; ctx.fillStyle = "#ffe14a"; var fl = h * (0.4 + Math.random() * 0.4);
+      ctx.beginPath(); ctx.moveTo(-w * 0.12, -h * 0.05); ctx.lineTo(0, fl); ctx.lineTo(w * 0.12, -h * 0.05); ctx.fill(); }
+    ctx.restore();
+  }
+
+  function drawSpeedLines() {
+    var f = (G.speed - SPEED0) / (SPEED_MAX - SPEED0) + (G.boost > 0 ? 0.6 : 0);
+    if (f < 0.25) return;
+    ctx.save(); ctx.strokeStyle = G.boost > 0 ? "rgba(255,225,74,.55)" : "rgba(160,200,255,.3)"; ctx.lineWidth = 1.5;
+    var n = Math.floor(8 + f * 14);
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, r0 = Math.min(W, H) * (0.35 + Math.random() * 0.3), r1 = r0 + 20 + f * 60;
+      var cx = W / 2, cy = HY + (H - HY) * 0.25;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.7); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.7); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHUD() {
+    var pad = 14, fs = Math.max(14, Math.min(24, W * 0.045));
+    ctx.save(); ctx.textBaseline = "top";
+    ctx.font = "700 " + fs + "px 'Trebuchet MS', system-ui, sans-serif";
+    ctx.shadowColor = "#00f0ff"; ctx.shadowBlur = 10; ctx.fillStyle = "#fff";
+    ctx.textAlign = "left"; ctx.fillText("SCORE " + Math.floor(G.score), pad, pad);
+    ctx.fillStyle = "#ffe14a"; ctx.shadowColor = "#ffe14a"; ctx.font = "700 " + (fs * 0.72) + "px 'Trebuchet MS', system-ui, sans-serif";
+    ctx.fillText("BEST " + Math.floor(Math.max(G.best, G.score)), pad, pad + fs * 1.25);
+    ctx.fillStyle = "#ff2bd6"; ctx.shadowColor = "#ff2bd6";
+    ctx.fillText(Math.round(G.speed * 5) + " KM/H" + (G.boost > 0 ? "  BOOST ×2" : ""), pad, pad + fs * 2.2);
+    // drift meter
+    var mw = Math.min(260, W * 0.5), mh = 8, mx = W / 2 - mw / 2, my = H - Math.max(14, 14) - (driftBtn.offsetParent ? 108 : 0) - mh;
+    if (!driftBtn.offsetParent) my = H - 22;
+    ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(mx, my, mw, mh);
+    var frac = G.boost > 0 ? G.boost / G.boostMax : Math.min(1, G.charge);
+    ctx.fillStyle = G.boost > 0 ? "#ffe14a" : (G.charge >= 0.3 ? "#ff2bd6" : "#00f0ff"); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+    ctx.fillRect(mx, my, mw * frac, mh);
+    ctx.shadowBlur = 0; ctx.fillStyle = "#b9c0ff"; ctx.textAlign = "center"; ctx.font = "600 11px system-ui, sans-serif"; ctx.fillText(G.boost > 0 ? "BOOST" : "DRIFT", W / 2, my - 15);
+    // popups
+    ctx.textAlign = "center"; ctx.font = "800 " + (fs * 1.1) + "px 'Trebuchet MS', system-ui, sans-serif";
+    for (var i = 0; i < G.popups.length; i++) { var p = G.popups[i]; ctx.globalAlpha = Math.max(0, 1 - p.t / 1.0); ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 12; ctx.fillText(p.text, W / 2, HY + 20 - p.t * 40 + i * 4); }
+    ctx.restore();
+  }
+
+  // ---------- update ----------
+  function steerInput() {
+    var d = 0;
+    if (keys.left) d -= 1; if (keys.right) d += 1; d += touch.dir;
+    return Math.max(-1, Math.min(1, d));
+  }
+  function update(dt) {
+    if (G.mode === "menu") { G.pos += 12 * dt; skyScroll += 0; G.curve += (Math.sin(performance.now() / 3000) * 0.6 - G.curve) * dt; return; }
+    if (G.mode === "pause" || G.mode === "over") return;
+    G.time += dt;
+    if (G.mode === "crash") {
+      G.crashT += dt; G.shake = Math.max(0, G.shake - dt * 3); G.speed = Math.max(0, G.speed - 60 * dt); G.pos += G.speed * dt;
+      updateParticles(dt);
+      if (G.crashT > 0.9) endRun();
+      return;
+    }
+    var steer = steerInput(), drifting = (keys.drift || touch.drift);
+    G.drift = drifting && G.speed > 12;
+
+    // speed
+    var maxS = SPEED_MAX;
+    var base = Math.min(maxS, SPEED0 + ACCEL * G.time * (1 + G.time / 240));
+    if (G.speed < base) G.speed = Math.min(base, G.speed + 5 * dt); else G.speed = base;
+    var eff = G.speed;
+    if (G.boost > 0) { G.boost -= dt; eff = G.speed * 1.3; if (G.boost <= 0) { G.boost = 0; } }
+    if (G.drift) eff *= 0.94;
+
+    // curve (road bends, pushes the car outward a little)
+    G.curveTimer -= dt;
+    if (G.curveTimer <= 0) { G.curveTarget = Math.random() < 0.35 ? 0 : rand(-1, 1); G.curveTimer = rand(3, 6); }
+    G.curve += (G.curveTarget - G.curve) * Math.min(1, dt * 0.8);
+
+    // lateral movement
+    var rate = (1.5 + G.speed * 0.03) * (G.drift ? 1.55 : 1);
+    var target = steer * rate, acc = G.drift ? 6 : 11;
+    G.vx += (target - G.vx) * Math.min(1, acc * dt);
+    var push = -G.curve * 0.35 * (G.speed / SPEED_MAX) * (G.drift ? 0.3 : 1);
+    G.x += (G.vx + push) * dt;
+    if (G.x > 1.05) { G.x = 1.05; G.vx = 0; G.speed = Math.max(SPEED0 * 0.75, G.speed - 5 * dt); if (Math.random() < 0.5) burst(playerScreenX(), groundY(D_PLAYER), 1, "#ffe14a", 120); }
+    if (G.x < -1.05) { G.x = -1.05; G.vx = 0; G.speed = Math.max(SPEED0 * 0.75, G.speed - 5 * dt); if (Math.random() < 0.5) burst(playerScreenX(), groundY(D_PLAYER), 1, "#ffe14a", 120); }
+    G.tilt += ((steer * (G.drift ? 1.5 : 0.8)) - G.tilt) * Math.min(1, dt * 9);
+
+    // drift charge
+    if (G.drift && Math.abs(steer) > 0) { G.charge = Math.min(1, G.charge + dt * 0.55); if (Math.random() < 0.6) burst(playerScreenX() - steer * 12, groundY(D_PLAYER), 1, "#ff2bd6", 160); }
+    else if (!G.drift) {
+      if (G.charge >= 0.3) { G.boostMax = 0.8 + G.charge * 1.7; G.boost = G.boostMax; popup("DRIFT BOOST!", "#ffe14a"); G.shake = 0.35; }
+      G.charge = 0;
+    }
+
+    // move world
+    var prev = G.pos; G.pos += eff * dt;
+    skyScroll += 0;
+    G.score += (G.pos - prev) * 0.5 * (G.boost > 0 ? 2 : 1);
+
+    // spawn
+    while (G.nextSpawn < G.pos + VIEW) { spawnRow(G.nextSpawn); G.nextSpawn += Math.max(12, G.speed * 0.62) * rand(0.8, 1.45); }
+
+    // collisions + near-miss
+    var half = (CAR_W * 1.0) / 2;
+    for (var i = G.obs.length - 1; i >= 0; i--) {
+      var o = G.obs[i], dz = o.z - G.pos, dzPrev = o.z - prev;
+      if (dz < -2) { G.obs.splice(i, 1); continue; }
+      var zhitFront = D_PLAYER + 0.25, zhitBack = D_PLAYER - 0.55;
+      if (dz <= zhitFront && dzPrev >= zhitBack) {
+        var gap = Math.abs(o.x - G.x) - (o.w / 2 + half * 0.82);
+        if (gap < 0) { crash(o); return; }
+        if (!o.passed && dz < zhitBack + 0.2 && gap < 0.16) { o.passed = true; G.score += 60 * (G.boost > 0 ? 2 : 1); popup("NEAR MISS +60", "#00f0ff"); G.nearMiss++; }
+      }
+    }
+    updateParticles(dt);
+    for (var k = G.popups.length - 1; k >= 0; k--) { G.popups[k].t += dt; if (G.popups[k].t > 1) G.popups.splice(k, 1); }
+    G.shake = Math.max(0, G.shake - dt);
+  }
+  function updateParticles(dt) {
+    for (var i = G.particles.length - 1; i >= 0; i--) { var p = G.particles[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt; if (p.t > p.life) G.particles.splice(i, 1); }
+  }
+  function crash(o) {
+    G.mode = "crash"; G.crashT = 0; G.shake = 0.8; G.boost = 0; G.drift = false;
+    burst(playerScreenX(), groundY(D_PLAYER) - 20, 60, "#ff2bd6", 420); burst(playerScreenX(), groundY(D_PLAYER) - 20, 40, "#00f0ff", 360); burst(playerScreenX(), groundY(D_PLAYER) - 20, 30, "#ffe14a", 300);
+  }
+  function endRun() {
+    G.mode = "over";
+    var s = Math.floor(G.score), newBest = s > G.best;
+    if (newBest) { G.best = s; saveBest(s); }
+    showOverlay("over", newBest);
+  }
+
+  // ---------- overlay / modes ----------
+  function showOverlay(kind, newBest) {
+    overlay.classList.remove("hidden");
+    ovBtn2.style.display = "none"; ovHelp.style.display = "";
+    if (kind === "menu") {
+      ovTitle.innerHTML = 'Drift <span>Runner</span>'; ovSub.textContent = "Neon Endless Racer"; ovStats.textContent = G.best ? "BEST " + G.best : ""; ovBtn.textContent = "Start";
+    } else if (kind === "pause") {
+      ovTitle.innerHTML = "Paused"; ovSub.textContent = "Take a breath"; ovStats.textContent = "SCORE " + Math.floor(G.score) + "  ·  BEST " + Math.max(G.best, Math.floor(G.score)); ovBtn.textContent = "Resume"; ovBtn2.style.display = ""; ovHelp.style.display = "none";
+    } else {
+      ovTitle.innerHTML = "Crashed"; ovSub.textContent = newBest ? "★ New best score ★" : "Wrecked on the neon";
+      ovStats.textContent = "SCORE " + Math.floor(G.score) + "  ·  BEST " + G.best + "  ·  NEAR MISSES " + G.nearMiss; ovBtn.textContent = "Race again"; ovHelp.style.display = "none";
+    }
+  }
+  function hideOverlay() { overlay.classList.add("hidden"); }
+  function startGame() { resetGame(); G.mode = "play"; hideOverlay(); }
+  function pauseGame() { if (G.mode === "play") { G.mode = "pause"; keys.left = keys.right = keys.drift = false; touch.dir = 0; touch.drift = false; driftBtn.classList.remove("on"); showOverlay("pause"); } }
+  function resumeGame() { if (G.mode === "pause") { G.mode = "play"; hideOverlay(); } }
+  function primary() {
+    if (G.mode === "menu" || G.mode === "over") startGame(); else if (G.mode === "pause") resumeGame();
+  }
+  ovBtn.addEventListener("click", primary);
+  ovBtn2.addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", function () { if (G.mode === "play") pauseGame(); else if (G.mode === "pause") resumeGame(); });
+  pauseBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) pauseGame(); });
+  window.addEventListener("blur", pauseGame);
+
+  // ---------- input ----------
+  function keyMap(e) {
+    switch (e.code) {
+      case "ArrowLeft": case "KeyA": return "left";
+      case "ArrowRight": case "KeyD": return "right";
+      case "Space": case "ShiftLeft": case "ShiftRight": case "ArrowDown": case "KeyS": return "drift";
+    }
+    return null;
+  }
+  window.addEventListener("keydown", function (e) {
+    var k = keyMap(e);
+    if (e.code === "KeyP" || e.code === "Escape") { e.preventDefault(); if (G.mode === "play") pauseGame(); else if (G.mode === "pause") resumeGame(); return; }
+    if (e.code === "KeyR") { e.preventDefault(); if (G.mode !== "menu") startGame(); return; }
+    if (e.code === "Enter" || ((e.code === "Space") && (G.mode === "menu" || G.mode === "over" || G.mode === "pause"))) {
+      e.preventDefault(); if (!e.repeat) primary(); return;
+    }
+    if (k) { e.preventDefault(); keys[k] = true; }
+  });
+  window.addEventListener("keyup", function (e) { var k = keyMap(e); if (k) { e.preventDefault(); keys[k] = false; } });
+
+  function setTouchDir(x) {
+    var dx = x - touch.startX;
+    if (Math.abs(dx) > 24) touch.dir = dx < 0 ? -1 : 1; else touch.dir = x < W / 2 ? -1 : 1;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && G.mode !== "play") return;
+    if (G.mode !== "play") return;
+    e.preventDefault(); touch.id = e.pointerId; touch.startX = e.clientX; setTouchDir(e.clientX);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener("pointermove", function (e) { if (e.pointerId === touch.id) { e.preventDefault(); setTouchDir(e.clientX); touch.startX += (e.clientX - touch.startX) * 0.0; } });
+  function endPtr(e) { if (e.pointerId === touch.id) { touch.id = null; touch.dir = 0; } }
+  canvas.addEventListener("pointerup", endPtr); canvas.addEventListener("pointercancel", endPtr); canvas.addEventListener("lostpointercapture", endPtr);
+
+  function driftOn(e) { e.preventDefault(); e.stopPropagation(); touch.drift = true; driftBtn.classList.add("on"); try { driftBtn.setPointerCapture(e.pointerId); } catch (_) {} }
+  function driftOff(e) { touch.drift = false; driftBtn.classList.remove("on"); }
+  driftBtn.addEventListener("pointerdown", driftOn); driftBtn.addEventListener("pointerup", driftOff);
+  driftBtn.addEventListener("pointercancel", driftOff); driftBtn.addEventListener("lostpointercapture", driftOff);
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+
+  // ---------- render ----------
+  function render() {
+    ctx.save();
+    if (G.shake > 0) ctx.translate((Math.random() - 0.5) * G.shake * 14, (Math.random() - 0.5) * G.shake * 14);
+    ctx.clearRect(-20, -20, W + 40, H + 40);
+    drawSky(); drawRoad();
+    // draw far-to-near
+    var list = G.obs.slice().sort(function (a, b) { return b.z - a.z; });
+    var drewPlayer = false;
+    for (var i = 0; i < list.length; i++) {
+      var dz = list[i].z - G.pos;
+      if (!drewPlayer && dz < D_PLAYER) { drawPlayer(); drewPlayer = true; }
+      drawObstacle(list[i]);
+    }
+    if (!drewPlayer && G.mode !== "menu") drawPlayer();
+    if (G.mode === "play" || G.mode === "pause") drawSpeedLines();
+    for (var p = 0; p < G.particles.length; p++) { var q = G.particles[p]; ctx.globalAlpha = Math.max(0, 1 - q.t / q.life); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
+    ctx.globalAlpha = 1;
+    if (G.mode !== "menu") drawHUD();
+    ctx.restore();
+  }
+
+  var last = 0;
+  function frame(t) {
+    var dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    update(dt); render();
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", function () { setTimeout(resize, 150); });
+  resize(); showOverlay("menu");
+  requestAnimationFrame(function (t) { last = t; frame(t); });
+})();
+</script>
+
+</body>
+</html>
