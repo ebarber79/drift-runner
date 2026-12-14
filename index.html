@@ -33,6 +33,16 @@
     width:68px; height:68px; border-radius:50%; padding:0; display:none; font-size:12px; letter-spacing:.08em; border-color:#ffe14a; box-shadow:0 0 12px rgba(255,225,74,.6), inset 0 0 10px rgba(255,225,74,.25); text-shadow:0 0 8px #ffe14a; }
   #fireBtn.on { background:rgba(255,225,74,.35); }
   @media (hover:none) and (pointer:coarse) { #driftBtn, #fireBtn { display:block; } }
+  /* DRIFT = lime steering wheel, FIRE = red with yellow letters. Fixed colours in every city: they do not use the per-city --cyan/--pink variables. */
+  #driftBtn { background:none; border:0; box-shadow:none; text-shadow:none; border-radius:50%; overflow:visible; -webkit-appearance:none; appearance:none; }
+  #driftBtn .wheel { display:block; width:100%; height:100%; transform-origin:50% 50%; transition:transform .14s ease-out, filter .14s ease-out; filter:drop-shadow(0 1px 2px rgba(0,0,0,.65)); }
+  #driftBtn.on .wheel, #driftBtn:active .wheel { transform:rotate(22deg) scale(1.05); filter:drop-shadow(0 0 5px #d4ff7a) drop-shadow(0 0 14px #7CFF00) brightness(1.18); }
+  #driftBtn.btn:active { transform:none; }
+  #fireBtn { background:radial-gradient(circle at 50% 35%, #ff3b2b 0%, #E01010 55%, #a80a0a 100%); border:2px solid #FFE000; color:#FFE000; font-weight:800; font-size:15px; letter-spacing:.1em;
+    box-shadow:0 0 12px rgba(224,16,16,.75), inset 0 0 10px rgba(90,0,0,.45); text-shadow:0 1px 0 rgba(80,0,0,.55), 0 0 6px rgba(255,224,0,.45); transition:background .08s, box-shadow .1s, transform .06s; }
+  #fireBtn.on, #fireBtn:active { background:radial-gradient(circle at 50% 35%, #ff6a55 0%, #f01818 55%, #c40e0e 100%); color:#fff36a; box-shadow:0 0 18px rgba(255,224,0,.85), 0 0 26px rgba(255,40,20,.8), inset 0 0 12px rgba(255,224,0,.35); transform:scale(.96); }
+  #fireBtn.rapid { border-color:#fff7a0; box-shadow:0 0 16px rgba(255,224,0,.95), 0 0 30px rgba(255,120,20,.8), inset 0 0 12px rgba(255,224,0,.45); }
+  @media (max-width:380px), (max-height:680px) { #fireBtn { font-size:13px; } }
   @media (max-width:380px), (max-height:680px) { #driftBtn, #fireBtn { width:60px; height:60px; font-size:11px; } #driftBtn { bottom:calc(max(14px, env(safe-area-inset-bottom)) + 72px); } }
   #soundBtn { position:absolute; top:max(10px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 122px); z-index:6; padding:10px 12px; min-width:44px; min-height:44px; font-size:18px; }
   #overlay { z-index:5 !important; }
@@ -74,7 +84,7 @@
 <div id="root">
   <canvas id="c" aria-label="Drift Runner game"></canvas>
   <button id="pauseBtn" class="btn" aria-label="Pause">❚❚ Pause</button>
-  <button id="driftBtn" class="btn pink" aria-label="Drift">Drift</button>
+  <button id="driftBtn" class="btn pink" aria-label="Drift"><svg class="wheel" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="29" fill="none" stroke="#10240a" stroke-width="7.5" opacity=".55"/><circle cx="32" cy="32" r="27.5" fill="none" stroke="#4f9900" stroke-width="6"/><circle cx="32" cy="32" r="27.5" fill="none" stroke="#7CFF00" stroke-width="4.4"/><circle cx="32" cy="32" r="26.4" fill="none" stroke="#c8ff7a" stroke-width="1.1" opacity=".85"/><path d="M6.5 27 L25 32 M57.5 27 L39 32 M32 38.5 L32 57.5" stroke="#4f9900" stroke-width="6.5" stroke-linecap="round"/><path d="M6.5 27 L25 32 M57.5 27 L39 32 M32 38.5 L32 57.5" stroke="#7CFF00" stroke-width="4.2" stroke-linecap="round"/><path d="M20 14.5 A21 21 0 0 1 44 14.5" fill="none" stroke="#e6ffb0" stroke-width="1.4" stroke-linecap="round" opacity=".8"/><circle cx="32" cy="32" r="8.5" fill="#4f9900"/><circle cx="32" cy="32" r="7" fill="#7CFF00"/><circle cx="32" cy="32" r="3" fill="#2f5c00"/></svg></button>
   <button id="fireBtn" class="btn" aria-label="Fire">Fire</button>
   <button id="soundBtn" class="btn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
   <div id="overlay">
@@ -164,7 +174,7 @@
     G.curve = 0; G.curveTarget = 0; G.curveTimer = 3; G.curveAcc = 0;
     G.score = 0; G.time = 0; G.drift = false; G.charge = 0; G.boost = 0;
     G.obs.length = 0; G.nextSpawn = G.pos + 40; G.particles.length = 0; G.popups.length = 0; G.shake = 0; G.crashT = 0; G.nearMiss = 0;
-    G.shots.length = 0; G.energy = ENERGY_MAX; G.fireCd = 0; G.kills = 0; G.pickups.length = 0; G.rapidT = 0; G.pickupTimer = 16; G.muzzleT = 0;
+    G.shots.length = 0; G.energy = ENERGY_MAX; G.fireCd = 0; G.kills = 0; G.pickups.length = 0; G.rapidT = 0; G.pickupTimer = 16; G.muzzleT = 0; fireRapidClass();
     G.tier = 1; G.track = TIERS[0].music; G.invuln = 0; G.upg = null; G.fireSide = 1; G.copTimer = 9; G.copKills = 0; G.copSpawned = 0;
     lastBiomeIdx = -1; lastBridge = false; G.bridge = 0; G.water = 0; G.lastDriftSfx = -9; G.slide = 0; G.driftT = 0; G.dlevel = 0; G.dmult = 1; G.driftPts = 0; G.driftBonus = 0; G.perfectUntil = 0; G.boostLvl = 0; G.boostMul = 1; G.edgeGlow = 0; G.smoke.length = 0; G.skids.length = 0; G.smokeAcc = 0; G.lastRelease = null; G.bannerT = 0;
   }
@@ -2159,12 +2169,13 @@
       if (p.z < G.pos - 1) { G.pickups.splice(i, 1); continue; }
       if (G.mode === "play" && Math.abs(p.z - pz) < 0.75 && Math.abs(p.x - G.x) < 0.3) { G.pickups.splice(i, 1); collectRapid(p); }
     }
-    if (G.rapidT > 0 && G.mode === "play") { G.rapidT = Math.max(0, G.rapidT - dt); if (G.rapidT === 0) { G.rapidEnded = (G.rapidEnded || 0) + 1; popup("RAPID FIRE OVER", "#b9c0ff"); } }
+    if (G.rapidT > 0 && G.mode === "play") { G.rapidT = Math.max(0, G.rapidT - dt); if (G.rapidT === 0) { G.rapidEnded = (G.rapidEnded || 0) + 1; popup("RAPID FIRE OVER", "#b9c0ff"); fireRapidClass(); } }
   }
+  function fireRapidClass() { var on = G.rapidT > 0 && G.mode !== "menu"; if (fireBtn.classList.contains("rapid") !== on) fireBtn.classList.toggle("rapid", on); }
   function collectRapid(p) {
     var ext = G.rapidT > 0; G.rapidT = Math.min(RAPID_MAX, G.rapidT + RAPID_T); G.rapidMax = Math.max(RAPID_T, G.rapidT); G.pickupsGot++;
     popup(ext ? "RAPID FIRE +" + RAPID_T + "s" : "RAPID FIRE!", "#ffe14a");
-    G.bannerName = ext ? "RAPID FIRE EXTENDED" : "RAPID FIRE!"; G.bannerT = 1.8;
+    G.bannerName = ext ? "RAPID FIRE EXTENDED" : "RAPID FIRE!"; G.bannerT = 1.8; fireRapidClass();
     var s = objScreen(p.z, p.x, 0.3); burst(s.cx, s.y, 30, hexOf3(PC.hud), 300); burst(s.cx, s.y, 16, "#ffffff", 220);
     sfxRapidPickup();
   }
